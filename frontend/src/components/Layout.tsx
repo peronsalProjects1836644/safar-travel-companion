@@ -89,6 +89,8 @@ export default function Layout() {
     window.scrollTo(0, 0);
   }, [pathname]);
   const immersive = pathname === "/live";
+  // The trip pages and Home already show the trip, and the button would cover their content on a phone.
+  const showLiveButton = live && !immersive && pathname !== "/" && !pathname.startsWith("/trips/") && !pathname.startsWith("/groups/");
   const online = useOnline();
   // Screens that need the server are replaced by the offline screen while there is no connection.
   if (!online && /^\/(trips|live|plan|groups)(\/|$)/.test(pathname)) return <Navigate to="/offline" replace />;
@@ -138,7 +140,7 @@ export default function Layout() {
           ))}
         </ul>
       </nav>
-      {live && !immersive && (
+      {showLiveButton && (
         <Link to="/live" className="pb-safe fixed bottom-20 end-4 z-40 inline-flex h-11 items-center gap-2 rounded-full bg-apricot-500 px-4 text-sm font-semibold text-ink-900 shadow-lift md:hidden">
           <Navigation size={17} /> {t("Trip in progress")}
         </Link>
