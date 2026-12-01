@@ -43,6 +43,7 @@ class TripStop(BaseModel):
     indoor: bool = False
     image_url: str | None = None
     visited_at: datetime | None = None
+    locked: bool = False
 
 
 class DayPlan(BaseModel):
@@ -51,6 +52,7 @@ class DayPlan(BaseModel):
     theme: str
     stops: list[TripStop]
     distance_km: float = 0.0
+    route: dict | None = None
 
 
 class BudgetEstimate(BaseModel):

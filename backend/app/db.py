@@ -11,6 +11,9 @@ async def ensure_indexes(db) -> None:
         await db.places.create_index([("destination_key", 1), ("category", 1)])
         await db.places.create_index([("lat", 1), ("lng", 1)])
         await db.trips.create_index([("user_id", 1), ("created_at", -1)])
+        await db.groups.create_index("members.user_id")
+        await db.groups.create_index("invites.token_hash")
+        await db.notices.create_index("destination_key")
         # TTL indexes: MongoDB removes documents once expires_at has passed.
         for name in ("cache", "live_sessions", "shares", "sos_events"):
             await db[name].create_index("expires_at", expireAfterSeconds=0)

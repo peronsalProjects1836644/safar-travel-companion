@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -35,6 +36,7 @@ class Preferences(APIModel):
     interests: list[Category] = Field(default_factory=list, max_length=6)
     budget_level: BudgetLevel = "mid"
     pace: Pace = "balanced"
+    language: Literal["en", "ur"] | None = None
 
 
 class RegisterIn(APIModel):

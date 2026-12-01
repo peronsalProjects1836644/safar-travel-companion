@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from app.api import admin, ai, auth, companion, info, places, safety, trips
+from app.api import admin, ai, auth, companion, groups, info, places, safety, trips
 from app.core.config import Settings, get_settings
 from app.core.deps import limit_ip
 from app.core.errors import register_handlers
@@ -51,17 +51,18 @@ def create_app(settings: Settings | None = None, *, db=None, openai_client=None,
             limits=httpx.Limits(max_connections=20, max_keepalive_connections=5),
         )
         client = openai_client
-        if client is None and settings.openai_api_key:
+        if client is None and settings.ai_key:
             from openai import AsyncOpenAI  # imported lazily to keep start-up light
 
+            options = {"base_url": settings.openrouter_base_url} if settings.openrouter_api_key else {}
             client = AsyncOpenAI(
-                api_key=settings.openai_api_key, timeout=settings.openai_timeout_seconds, max_retries=1
+                api_key=settings.ai_key, timeout=settings.openai_timeout_seconds, max_retries=1, **options
             )
         app.state.ai = AIService(client, settings)
         app.state.geocoder = Geocoder(app.state.http, settings)
         app.state.limiter = RateLimiter()
-        if not settings.openai_api_key and openai_client is None:
-            log.warning("OPENAI_API_KEY is not set: trips use the standard planner and chat is off.")
+        if not settings.ai_key and openai_client is None:
+            log.warning("No AI key is set: trips use the standard planner and chat is off.")
         yield
         if own_http:
             await app.state.http.aclose()
@@ -97,7 +98,7 @@ def create_app(settings: Settings | None = None, *, db=None, openai_client=None,
         return response
 
     api = APIRouter(prefix="/api/v1", dependencies=[Depends(limit_ip("api", 240, 60))])
-    for module in (auth, places, info, safety, trips, ai, companion, admin):
+    for module in (auth, places, info, safety, trips, ai, companion, groups, admin):
         api.include_router(module.router)
     app.include_router(api)
 

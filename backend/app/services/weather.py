@@ -7,6 +7,7 @@ import httpx
 from app.core.cache import cache_get, cache_set
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.timeutil import utcnow
 
 log = logging.getLogger("app.weather")
 
@@ -80,6 +81,7 @@ async def get_weather(http: httpx.AsyncClient, db, settings: Settings, lat: floa
         resp = await http.get(URL, params=params, timeout=10)
         resp.raise_for_status()
         data = _normalize(resp.json())
+        data["fetched_at"] = utcnow().isoformat()
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
         log.warning("Open-Meteo request failed: %s", exc)
         if hit:

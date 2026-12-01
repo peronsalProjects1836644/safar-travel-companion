@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_model: str = "gpt-6-luna"
     openai_timeout_seconds: float = 45.0
+    openrouter_api_key: str = ""
+    openrouter_model: str = "openrouter/free"
+    openrouter_fallback_models: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ai_plan_max_tokens: int = 4000
     ai_chat_max_tokens: int = 1000
     ai_daily_limit_per_user: int = 30
@@ -44,6 +48,15 @@ class Settings(BaseSettings):
     weather_fresh_minutes: int = 30
     geocode_fresh_days: int = 30
     safety_fresh_days: int = 7
+    # Risk planner: illustrative weights from the Safar 2.0 brief. They are settings, not validated science.
+    risk_weight_weather: float = 40
+    risk_weight_help: float = 25
+    risk_weight_notices: float = 20
+    risk_weight_reports: float = 15
+    risk_notice_stale_days: int = 90
+    # Road routing. The public OSRM demo server is for light use only; point this at your own OSRM or a compatible service for more.
+    routing_url: str = "https://router.project-osrm.org"
+    routing_fresh_hours: int = 24
     cache_stale_grace_hours: int = 24
 
     # Live companion
@@ -56,6 +69,20 @@ class Settings(BaseSettings):
     live_session_hours: int = 12
     share_default_hours: int = 6
     share_max_hours: int = 24
+
+    @property
+    def ai_key(self) -> str:
+        return self.openrouter_api_key or self.openai_api_key
+
+    @property
+    def ai_model(self) -> str:
+        return self.openrouter_model if self.openrouter_api_key else self.openai_model
+
+    @property
+    def ai_fallback_models(self) -> list[str]:
+        if not self.openrouter_api_key:
+            return []
+        return [m.strip() for m in self.openrouter_fallback_models.split(",") if m.strip()]
 
     @property
     def cors_list(self) -> list[str]:

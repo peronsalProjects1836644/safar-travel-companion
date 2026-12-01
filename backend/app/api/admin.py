@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.deps import get_db, require_admin
 from app.core.errors import AppError
+from app.core.timeutil import utcnow
 from app.models.common import APIModel
 from app.models.place import PlaceBase, PlaceCreate, PlaceOut
+from app.models.risk import NoticeIn
 from app.repositories import trips as trips_repo
 from app.repositories import users as users_repo
 from app.services import places as places_svc
@@ -66,3 +68,30 @@ async def replace_place(place_id: str, body: PlaceBase, db=Depends(get_db)):
 @router.delete("/places/{place_id}", status_code=204)
 async def delete_place(place_id: str, db=Depends(get_db)):
     await places_svc.delete_place(db, place_id)
+
+
+@router.get("/notices")
+async def list_notices(db=Depends(get_db)):
+    rows = await db.notices.find({}).to_list(length=200)
+    return [{**{k: v for k, v in r.items() if k != "_id"}, "id": str(r["_id"])} for r in rows]
+
+
+@router.post("/notices", status_code=201)
+async def create_notice(body: NoticeIn, db=Depends(get_db)):
+    """A reviewed, time-stamped destination notice. Only these feed the risk planner."""
+    doc = {**body.model_dump(mode="json"), "destination_key": body.destination.lower(), "verified": True, "updated_at": utcnow()}
+    res = await db.notices.insert_one(doc)
+    return {"id": str(res.inserted_id)}
+
+
+@router.delete("/notices/{notice_id}", status_code=204)
+async def delete_notice(notice_id: str, db=Depends(get_db)):
+    from bson import ObjectId
+    from bson.errors import InvalidId
+
+    try:
+        oid = ObjectId(notice_id)
+    except InvalidId:
+        raise AppError(404, "notice_not_found", "Notice not found.") from None
+    if (await db.notices.delete_one({"_id": oid})).deleted_count == 0:
+        raise AppError(404, "notice_not_found", "Notice not found.")
