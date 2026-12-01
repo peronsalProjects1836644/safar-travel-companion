@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { useAiStatus, useDestinations, useMeta, usePlanTrip } from "@/api/hooks";
@@ -24,6 +25,7 @@ function readDraft(): Draft {
 const WAIT_MESSAGES = ["Choosing places that fit your interests", "Ordering stops to keep travel short", "Fitting visits into each day", "Estimating your budget"];
 
 export default function Plan() {
+  const { t } = useTranslation();
   const nav = useNavigate();
   const [sp] = useSearchParams();
   const { user } = useAuth();
@@ -57,20 +59,20 @@ export default function Plan() {
 
   useEffect(() => {
     if (!plan.isPending) return;
-    const t = setInterval(() => setMsg((m) => (m + 1) % WAIT_MESSAGES.length), 2600);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setMsg((m) => (m + 1) % WAIT_MESSAGES.length), 2600);
+    return () => clearInterval(iv);
   }, [plan.isPending]);
 
   const totalNum = total ? Number(total.replace(/[^\d]/g, "")) : undefined;
   const stepError = useMemo(() => {
     if (step === 0 || step === 3) {
-      if (!destination) return "Choose a destination.";
-      if (!start || start < addDaysIso(isoToday(), -1)) return "Pick a start date that is not in the past.";
+      if (!destination) return t("Choose a destination.");
+      if (!start || start < addDaysIso(isoToday(), -1)) return t("Pick a start date that is not in the past.");
     }
-    if ((step === 1 || step === 3) && totalNum !== undefined && totalNum < 1000) return "Enter a budget of at least Rs 1,000, or leave it empty.";
-    if ((step === 2 || step === 3) && interests.length === 0) return "Pick at least one interest.";
+    if ((step === 1 || step === 3) && totalNum !== undefined && totalNum < 1000) return t("Enter a budget of at least Rs 1,000, or leave it empty.");
+    if ((step === 2 || step === 3) && interests.length === 0) return t("Pick at least one interest.");
     return null;
-  }, [step, destination, start, totalNum, interests]);
+  }, [step, destination, start, totalNum, interests, t]);
 
   const toggle = (c: Category) =>
     setInterests((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : cur.length >= limits.max_interests ? cur : [...cur, c]));
@@ -91,35 +93,35 @@ export default function Plan() {
       }
       nav(`/trips/${trip.id}`, { state: { notice: trip.notice ?? null, fresh: true } });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not create the plan. Please try again.");
+      setError(e instanceof ApiError ? e.message : t("Could not create the plan. Please try again."));
     }
   };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-8 md:py-12">
       <div className="mb-8">
-        <h1 className="font-display text-3xl font-semibold md:text-4xl">Plan a trip</h1>
-        <ol className="mt-5 flex items-center gap-2" aria-label="Progress">
+        <h1 className="font-display text-3xl font-semibold md:text-4xl">{t("Plan a trip")}</h1>
+        <ol className="mt-5 flex items-center gap-2" aria-label={t("Progress")}>
           {STEPS.map((s, i) => (
             <li key={s} className="flex flex-1 items-center gap-2" aria-current={i === step ? "step" : undefined}>
               <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold", i < step ? "bg-lake-600 text-white" : i === step ? "bg-ink-900 text-white" : "bg-mist-200 text-ink-500")}>
                 {i < step ? <Check size={14} /> : i + 1}
               </span>
-              <span className={cn("hidden text-sm font-semibold sm:block", i === step ? "text-ink-900" : "text-ink-400")}>{s}</span>
+              <span className={cn("hidden text-sm font-semibold sm:block", i === step ? "text-ink-900" : "text-ink-400")}>{t(s)}</span>
               {i < STEPS.length - 1 && <span className={cn("h-0.5 flex-1 rounded", i < step ? "bg-lake-600" : "bg-mist-200")} />}
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-sm font-semibold text-ink-500 sm:hidden">{STEPS[step]}</p>
+        <p className="mt-3 text-sm font-semibold text-ink-500 sm:hidden">{t(STEPS[step])}</p>
       </div>
 
       <div className="rounded-[1.75rem] border border-mist-200/70 bg-white p-5 shadow-soft md:p-8">
         {step === 0 && (
           <div className="space-y-7">
             <fieldset>
-              <legend className="mb-3 text-sm font-semibold text-ink-700">Destination</legend>
+              <legend className="mb-3 text-sm font-semibold text-ink-700">{t("Destination")}</legend>
               <div className="flex flex-wrap gap-2">
-                {dest.isLoading && <span className="text-ink-500">Loading destinations...</span>}
+                {dest.isLoading && <span className="text-ink-500">{t("Loading destinations...")}</span>}
                 {dest.data?.map((d) => <Chip key={d.name} active={destination === d.name} onClick={() => setDestination(d.name)}>{d.name}<span className={cn("text-xs", destination === d.name ? "text-mist-200" : "text-ink-400")}>{d.count}</span></Chip>)}
               </div>
               {dest.isError && <ErrorNote message="Destinations could not be loaded. Check that the server is running." onRetry={() => dest.refetch()} />}
@@ -127,7 +129,7 @@ export default function Plan() {
             <div className="grid gap-6 sm:grid-cols-2">
               <Field label="Start date">{(id) => <Input id={id} type="date" value={start} min={addDaysIso(isoToday(), -1)} onChange={(e) => setStart(e.target.value)} />}</Field>
               <div>
-                <div className="mb-1.5 text-sm font-semibold text-ink-700">Days</div>
+                <div className="mb-1.5 text-sm font-semibold text-ink-700">{t("Days")}</div>
                 <Stepper label="days" value={days} onChange={setDays} min={1} max={limits.max_days} />
               </div>
             </div>
@@ -137,11 +139,11 @@ export default function Plan() {
         {step === 1 && (
           <div className="space-y-7">
             <div>
-              <div className="mb-1.5 text-sm font-semibold text-ink-700">Travelers</div>
+              <div className="mb-1.5 text-sm font-semibold text-ink-700">{t("Travelers")}</div>
               <Stepper label="travelers" value={travelers} onChange={setTravelers} min={1} max={limits.max_travelers} />
             </div>
             <div>
-              <div className="mb-2 text-sm font-semibold text-ink-700">Comfort level</div>
+              <div className="mb-2 text-sm font-semibold text-ink-700">{t("Comfort level")}</div>
               <Segmented value={budgetLevel} onChange={setBudgetLevel} options={[
                 { value: "budget", label: "Lean", sub: "Hostels, local food" },
                 { value: "mid", label: "Comfortable", sub: "Mid-range hotels" },
@@ -149,7 +151,7 @@ export default function Plan() {
               ]} />
             </div>
             <Field label="Total budget in rupees (optional)" hint="If you add one, the plan tells you whether the estimate fits.">
-              {(id) => <Input id={id} inputMode="numeric" placeholder="For example 150000" value={total} onChange={(e) => setTotal(e.target.value.replace(/[^\d,]/g, ""))} />}
+              {(id) => <Input id={id} inputMode="numeric" placeholder={t("For example 150000")} value={total} onChange={(e) => setTotal(e.target.value.replace(/[^\d,]/g, ""))} />}
             </Field>
           </div>
         )}
@@ -157,8 +159,8 @@ export default function Plan() {
         {step === 2 && (
           <div className="space-y-7">
             <fieldset>
-              <legend className="mb-1 text-sm font-semibold text-ink-700">Interests</legend>
-              <p className="mb-3 text-sm text-ink-500">Pick up to {limits.max_interests}. {interests.length}/{limits.max_interests} chosen.</p>
+              <legend className="mb-1 text-sm font-semibold text-ink-700">{t("Interests")}</legend>
+              <p className="mb-3 text-sm text-ink-500">{t("Pick up to {{max}}. {{n}}/{{max}} chosen.", { max: limits.max_interests, n: interests.length })}</p>
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(CATEGORY) as Category[]).map((c) => {
                   const info = categoryOf(c);
@@ -167,7 +169,7 @@ export default function Plan() {
               </div>
             </fieldset>
             <div>
-              <div className="mb-2 text-sm font-semibold text-ink-700">Pace</div>
+              <div className="mb-2 text-sm font-semibold text-ink-700">{t("Pace")}</div>
               <Segmented value={pace} onChange={setPace} options={[
                 { value: "relaxed", label: "Relaxed", sub: "Fewer stops, more time" },
                 { value: "balanced", label: "Balanced", sub: "A steady day" },
@@ -182,37 +184,37 @@ export default function Plan() {
 
         {step === 3 && (
           <div className="space-y-5">
-            <p className="text-ink-500">Check your choices. Use Edit to change anything, nothing you entered is lost.</p>
+            <p className="text-ink-500">{t("Check your choices. Use Edit to change anything, nothing you entered is lost.")}</p>
             <dl className="divide-y divide-mist-200 rounded-2xl border border-mist-200">
               {[
-                { label: "Destination", value: destination, go: 0 },
-                { label: "Dates", value: `${dateRange(start, days)} (${days} ${days === 1 ? "day" : "days"})`, go: 0 },
-                { label: "Travelers", value: String(travelers), go: 1 },
-                { label: "Comfort", value: { budget: "Lean", mid: "Comfortable", premium: "Treat yourself" }[budgetLevel], go: 1 },
-                { label: "Budget", value: totalNum ? `Rs ${totalNum.toLocaleString("en-PK")}` : "No limit set", go: 1 },
-                { label: "Interests", value: interests.map((c) => categoryOf(c).label).join(", ") || "None chosen", go: 2 },
-                { label: "Pace", value: { relaxed: "Relaxed", balanced: "Balanced", packed: "Packed" }[pace], go: 2 },
-                ...(notes.trim() ? [{ label: "Notes", value: notes.trim(), go: 2 }] : []),
+                { label: t("Destination"), value: destination, go: 0 },
+                { label: t("Dates"), value: `${dateRange(start, days)} (${days} ${t(days === 1 ? "day" : "days")})`, go: 0 },
+                { label: t("Travelers"), value: String(travelers), go: 1 },
+                { label: t("Comfort"), value: t({ budget: "Lean", mid: "Comfortable", premium: "Treat yourself" }[budgetLevel]), go: 1 },
+                { label: t("Budget"), value: totalNum ? t("Rs {{n}}", { n: totalNum.toLocaleString("en-PK") }) : t("No limit set"), go: 1 },
+                { label: t("Interests"), value: interests.map((c) => categoryOf(c).label).join(", ") || t("None chosen"), go: 2 },
+                { label: t("Pace"), value: t({ relaxed: "Relaxed", balanced: "Balanced", packed: "Packed" }[pace]), go: 2 },
+                ...(notes.trim() ? [{ label: t("Notes"), value: notes.trim(), go: 2 }] : []),
               ].map((r) => (
                 <div key={r.label} className="flex items-start gap-4 px-4 py-3">
                   <dt className="w-24 shrink-0 text-sm font-semibold text-ink-500">{r.label}</dt>
                   <dd className="min-w-0 flex-1 break-words font-medium">{r.value}</dd>
-                  <button type="button" onClick={() => { setError(null); setStep(r.go); }} className="text-sm font-semibold text-lake-700 hover:underline">Edit</button>
+                  <button type="button" onClick={() => { setError(null); setStep(r.go); }} className="text-sm font-semibold text-lake-700 hover:underline">{t("Edit")}</button>
                 </div>
               ))}
             </dl>
-            <p className="text-sm text-ink-500">Costs in the plan are estimates, not live prices.</p>
+            <p className="text-sm text-ink-500">{t("Costs in the plan are estimates, not live prices.")}</p>
           </div>
         )}
 
         {error && <div className="mt-6"><ErrorNote message={error} /></div>}
 
         <div className="mt-8 flex items-center justify-between gap-3">
-          <Button variant="ghost" onClick={() => { setError(null); setStep((s) => s - 1); }} className={step === 0 ? "invisible" : ""}><ArrowLeft size={18} /> Back</Button>
+          <Button variant="ghost" onClick={() => { setError(null); setStep((s) => s - 1); }} className={step === 0 ? "invisible" : ""}><ArrowLeft size={18} className="rtl:rotate-180" /> {t("Back")}</Button>
           {step < STEPS.length - 1 ? (
-            <Button size="lg" onClick={next}>Continue <ArrowRight size={18} /></Button>
+            <Button size="lg" onClick={next}>{t("Continue")} <ArrowRight size={18} className="rtl:rotate-180" /></Button>
           ) : (
-            <Button size="lg" variant="accent" onClick={submit} loading={plan.isPending}><Sparkles size={18} /> Create my plan</Button>
+            <Button size="lg" variant="accent" onClick={submit} loading={plan.isPending}><Sparkles size={18} /> {t("Create my plan")}</Button>
           )}
         </div>
       </div>
@@ -222,9 +224,9 @@ export default function Plan() {
           <div className="absolute inset-0 opacity-50"><ContourArt seed="loading" category="lakes" lines={14} className="mix-blend-soft-light" /></div>
           <div className="relative">
             <Loader2 size={44} className="mx-auto mb-6 animate-spin text-apricot-500" />
-            <h2 className="font-display text-3xl font-semibold">Building your {destination} plan</h2>
-            <p className="mt-3 min-h-6 text-lake-300" aria-live="polite">{WAIT_MESSAGES[msg]}...</p>
-            <p className="mt-8 text-sm text-white/60">This can take up to half a minute.</p>
+            <h2 className="font-display text-3xl font-semibold">{t("Building your {{place}} plan", { place: destination })}</h2>
+            <p className="mt-3 min-h-6 text-lake-300" aria-live="polite">{t(WAIT_MESSAGES[msg])}...</p>
+            <p className="mt-8 text-sm text-white/60">{t("This can take up to half a minute.")}</p>
           </div>
         </div>
       )}

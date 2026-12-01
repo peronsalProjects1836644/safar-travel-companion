@@ -84,3 +84,37 @@ export type Stats = {
   users: number; trips: number; places: number; active_shares: number; ai_calls_today: number;
   trips_by_source: { ai: number; rules: number };
 };
+
+// Risk planner (GET /trips/{id}/risk)
+export type RiskStatus = "ok" | "watch" | "warning" | "insufficient";
+export type RiskFactor = {
+  key: "weather" | "help" | "notices" | "reports";
+  label: string; weight: number; status: string; risk: number | null; detail: string;
+  source: string | null; fetched_at: string | null; stale: boolean;
+};
+export type RiskSuggestion = { type: "swap_days" | "indoor"; text: string; with_day: number | null; places: { id: string; name: string; category: string }[] };
+export type RiskDay = {
+  day: number; date: string; status: RiskStatus; headline: string; score: number | null; coverage: number;
+  factors: RiskFactor[]; suggestion: RiskSuggestion | null;
+};
+export type RiskReport = { trip_id: string; generated_at: string; status: RiskStatus; days: RiskDay[]; weights: Record<string, number>; disclaimer: string };
+
+export type RouteLeg = { from_place_id: string; to_place_id: string; distance_km: number | null; duration_min: number | null; reachable: boolean };
+export type RouteStop = { place_id: string; name: string; lat: number; lng: number; locked: boolean };
+export type RouteOut = {
+  order: string[]; stops: RouteStop[]; legs: RouteLeg[]; total_km: number; total_min: number;
+  geometry: [number, number][]; geometry_source: "osrm" | "straight"; source: "osrm" | "estimate"; fetched_at: string;
+  algorithm: string | null; unreachable: string[]; current_total_min: number | null; changed: boolean; applied: boolean; note: string;
+};
+export type RouteIn = { order?: string[]; locked?: string[]; optimize?: boolean; apply?: boolean };
+
+export type GroupMember = { user_id: string; name: string; role: string };
+export type GroupSuggestion = { id: string; place_id: string; name: string; category: string; by_name: string; votes: number; voted: boolean; status: "pending" | "approved" | "rejected"; day: number | null };
+export type GroupDay = { day: number; date: string; stops: { place_id: string; name: string; category: string }[] };
+export type Group = {
+  id: string; name: string; destination: string; start_date: string; days: number; me: string; owner_name: string;
+  members: GroupMember[]; suggestions: GroupSuggestion[]; itinerary: GroupDay[];
+  invite: { active: boolean; expires_at: string | null } | null; max_members: number; updated_at: string;
+};
+export type GroupSummary = { id: string; name: string; destination: string; start_date: string; days: number; me: string; member_count: number };
+export type InvitePreview = { group_name: string; destination: string; owner_name: string; member_count: number; already_member: boolean; group_id: string | null };

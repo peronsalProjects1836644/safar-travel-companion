@@ -6,6 +6,7 @@ import App from "./App";
 import { ApiError } from "./api/client";
 import { AuthProvider } from "./auth/AuthProvider";
 import { ToastProvider } from "./components/Toast";
+import "./i18n";
 import "./styles.css";
 
 const queryClient = new QueryClient({
@@ -31,3 +32,9 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").then(() => import("./offline/offline").then((m) => m.warmShell())).catch(() => {});
+  });
+}

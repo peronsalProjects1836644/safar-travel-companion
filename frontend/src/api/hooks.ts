@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, ApiError } from "./client";
 import type {
   Destination, EmergencyContact, GeocodeHit, Meta, NearbyHelp, Place, PlaceList, PlanRequest, Preferences, ShareView,
-  Sos, Stats, Trip, TripSummary, User, Weather,
+  Group, GroupSummary, InvitePreview, RiskReport, RouteIn, RouteOut, Sos, Stats, Trip, TripSummary, User, Weather,
 } from "./types";
 
 const DAY = 24 * 3600_000;
@@ -65,6 +65,29 @@ export const useAddStop = (id: string) =>
 export const useRemoveStop = (id: string) =>
   useTripMutation((v: { day: number; index: number }) => api<Trip>(`/trips/${id}/days/${v.day}/stops/${v.index}`, { method: "DELETE" }));
 export const useStartTrip = (id: string) => useTripMutation((day: number) => api<Trip>(`/trips/${id}/start`, { method: "POST", body: { day } }));
+export const useTripRisk = (id?: string) => useQuery({ queryKey: ["risk", id], queryFn: () => api<RiskReport>(`/trips/${id}/risk`), enabled: !!id, staleTime: 5 * 60_000, retry: 1 });
+export const useSwapDays = (id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { day_a: number; day_b: number }) => api<Trip>(`/trips/${id}/swap-days`, { method: "POST", body: v }),
+    onSuccess: (trip) => {
+      qc.setQueryData(["trip", trip.id], trip);
+      qc.invalidateQueries({ queryKey: ["risk", trip.id] });
+    },
+  });
+};
+export const useDayRoute = (id: string, day: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RouteIn) => api<RouteOut>(`/trips/${id}/days/${day}/route`, { method: "POST", body }),
+    onSuccess: (r) => {
+      if (r.applied) {
+        qc.invalidateQueries({ queryKey: ["trip", id] });
+        qc.invalidateQueries({ queryKey: ["risk", id] });
+      }
+    },
+  });
+};
 export const useCompleteTrip = (id: string) => useTripMutation(() => api<Trip>(`/trips/${id}/complete`, { method: "POST" }));
 export const useDeleteTrip = () => {
   const qc = useQueryClient();
@@ -151,5 +174,30 @@ export const useAddStopTo = () => {
       qc.setQueryData(["trip", trip.id], trip);
       qc.invalidateQueries({ queryKey: ["trips"] });
     },
+  });
+};
+
+// ---- groups (the page polls: the host has no WebSockets)
+export const useGroups = (enabled = true) => useQuery({ queryKey: ["groups"], queryFn: () => api<GroupSummary[]>("/groups"), enabled, staleTime: 30_000 });
+export const useGroup = (id?: string) =>
+  useQuery({ queryKey: ["group", id], queryFn: () => api<Group>(`/groups/${id}`), enabled: !!id, refetchInterval: 8000, staleTime: 4000, retry: (n, e) => !(e instanceof ApiError && e.status < 500) && n < 2 });
+export const useInvitePreview = (token?: string) =>
+  useQuery({ queryKey: ["invite", token], queryFn: () => api<InvitePreview>(`/groups/join/${token}`), enabled: !!token, retry: false });
+export function useGroupMutation<V>(_id: string, fn: (v: V) => Promise<Group>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: (g) => { qc.setQueryData(["group", g.id], g); qc.invalidateQueries({ queryKey: ["groups"] }); } });
+}
+export const useCreateGroup = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; destination: string; start_date: string; days: number }) => api<Group>("/groups", { method: "POST", body }),
+    onSuccess: (g) => { qc.setQueryData(["group", g.id], g); qc.invalidateQueries({ queryKey: ["groups"] }); },
+  });
+};
+export const useJoinGroup = (token: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<Group>(`/groups/join/${token}`, { method: "POST" }),
+    onSuccess: (g) => { qc.setQueryData(["group", g.id], g); qc.invalidateQueries({ queryKey: ["groups"] }); },
   });
 };

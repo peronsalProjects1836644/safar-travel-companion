@@ -1,7 +1,9 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthProvider";
 import Layout from "./components/Layout";
+import LanguagePrompt from "./components/LanguagePrompt";
 import { Skeleton } from "./components/ui";
 
 // Pages load on demand so the first screen stays small and fast.
@@ -17,6 +19,10 @@ const Profile = lazy(() => import("./pages/Profile"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Auth = lazy(() => import("./pages/Auth"));
 const SharePage = lazy(() => import("./pages/SharePage"));
+const Groups = lazy(() => import("./pages/Groups"));
+const GroupDetail = lazy(() => import("./pages/GroupDetail"));
+const Join = lazy(() => import("./pages/Join"));
+const Offline = lazy(() => import("./pages/Offline"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function Fallback() {
@@ -41,7 +47,11 @@ export function RequireAuth({ children, admin }: { children: ReactNode; admin?: 
 }
 
 export default function App() {
+  const { i18n } = useTranslation();
+  // Keyed by language so every screen, including the non-hook formatters, redraws on a switch.
   return (
+    <Fragment key={i18n.language}>
+    <LanguagePrompt />
     <Suspense fallback={<Fallback />}>
       <Routes>
         <Route path="/login" element={<Auth mode="login" />} />
@@ -55,12 +65,17 @@ export default function App() {
           <Route path="trips" element={<RequireAuth><Trips /></RequireAuth>} />
           <Route path="trips/:id" element={<RequireAuth><TripDetail /></RequireAuth>} />
           <Route path="live" element={<RequireAuth><Live /></RequireAuth>} />
+          <Route path="groups" element={<RequireAuth><Groups /></RequireAuth>} />
+          <Route path="groups/:id" element={<RequireAuth><GroupDetail /></RequireAuth>} />
+          <Route path="join/:token" element={<Join />} />
           <Route path="safety" element={<Safety />} />
+          <Route path="offline" element={<Offline />} />
           <Route path="profile" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </Suspense>
+    </Fragment>
   );
 }

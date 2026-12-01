@@ -3,6 +3,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Category } from "@/api/types";
+import i18n from "@/i18n";
 
 export const CATEGORY: Record<Category, { label: string; icon: LucideIcon; from: string; to: string; line: string }> = {
   heritage: { label: "Heritage", icon: Castle, from: "#f6e3c9", to: "#e9c79b", line: "#b9772f" },
@@ -18,4 +19,7 @@ export const CATEGORY: Record<Category, { label: string; icon: LucideIcon; from:
   adventure: { label: "Adventure", icon: Compass, from: "#fde4cc", to: "#f7c394", line: "#d9822f" },
   family: { label: "Family", icon: Users, from: "#f9ecc4", to: "#f2d98d", line: "#a98516" },
 };
-export const categoryOf = (c: string) => CATEGORY[c as Category] ?? CATEGORY.heritage;
+export const categoryOf = (c: string) => {
+  const info = CATEGORY[c as Category] ?? CATEGORY.heritage;
+  return { ...info, label: i18n.t(info.label) as string };
+};

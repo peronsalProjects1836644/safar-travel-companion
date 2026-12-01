@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, onSessionEnd, tokens } from "@/api/client";
+import { api, ApiError, onSessionEnd, tokens } from "@/api/client";
+import { clearOffline, saveProfile } from "@/offline/offline";
 import type { AuthResponse, User } from "@/api/types";
 
 type Ctx = {
@@ -21,13 +22,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loading) return;
     api<User>("/auth/me")
-      .then(setUser)
-      .catch(() => tokens.clear())
+      .then((u) => { setUser(u); void saveProfile(u); })
+      // No connection is not a sign-out: keep the session and let the offline screens work.
+      .catch((e) => { if (!(e instanceof ApiError && e.status === 0)) tokens.clear(); })
       .finally(() => setLoading(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = useCallback(() => {
     tokens.clear();
+    void clearOffline();
     setUser(null);
     qc.clear();
   }, [qc]);
@@ -38,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokens.set(r.tokens.access_token, r.tokens.refresh_token);
     qc.clear();
     setUser(r.user);
+    void saveProfile(r.user);
   };
   const value = useMemo<Ctx>(
     () => ({

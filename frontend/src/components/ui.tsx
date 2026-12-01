@@ -1,5 +1,6 @@
 import { Loader2, Minus, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 
 // ---------- Button
@@ -76,12 +77,13 @@ export const Skeleton = ({ className }: { className?: string }) => <div classNam
 
 // ---------- Fields
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: (id: string) => ReactNode }) {
+  const { t } = useTranslation();
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink-700">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink-700">{t(label)}</label>
       {children(id)}
-      {error ? <p className="mt-1.5 text-sm text-sos-600" role="alert">{error}</p> : hint ? <p className="mt-1.5 text-sm text-ink-500">{hint}</p> : null}
+      {error ? <p className="mt-1.5 text-sm text-sos-600" role="alert">{t(error)}</p> : hint ? <p className="mt-1.5 text-sm text-ink-500">{t(hint)}</p> : null}
     </div>
   );
 }
@@ -90,6 +92,7 @@ export const inputClass =
 export const Input = ({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) => <input {...rest} className={cn(inputClass, className)} />;
 
 export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; sub?: string }[] }) {
+  const { t } = useTranslation();
   return (
     <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }} role="radiogroup">
       {options.map((o) => (
@@ -100,12 +103,12 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-2xl border px-3 py-3 text-left transition-all duration-200",
+            "rounded-2xl border px-3 py-3 text-start transition-all duration-200",
             value === o.value ? "border-ink-900 bg-ink-900 text-white shadow-soft" : "border-mist-300 bg-white text-ink-900 hover:border-ink-400",
           )}
         >
-          <div className="text-sm font-semibold">{o.label}</div>
-          {o.sub && <div className={cn("mt-0.5 text-xs", value === o.value ? "text-mist-200" : "text-ink-500")}>{o.sub}</div>}
+          <div className="text-sm font-semibold">{t(o.label)}</div>
+          {o.sub && <div className={cn("mt-0.5 text-xs", value === o.value ? "text-mist-200" : "text-ink-500")}>{t(o.sub)}</div>}
         </button>
       ))}
     </div>
@@ -113,13 +116,14 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
 }
 
 export function Stepper({ value, onChange, min, max, label }: { value: number; onChange: (n: number) => void; min: number; max: number; label: string }) {
+  const { t } = useTranslation();
   return (
-    <div className="inline-flex items-center gap-1 rounded-full border border-mist-300 bg-white p-1" role="group" aria-label={label}>
-      <button type="button" aria-label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className="grid size-10 place-items-center rounded-full text-ink-700 transition hover:bg-mist-100 disabled:opacity-30">
+    <div className="inline-flex items-center gap-1 rounded-full border border-mist-300 bg-white p-1" role="group" aria-label={t(label)}>
+      <button type="button" aria-label={t("Fewer {{what}}", { what: t(label) })} disabled={value <= min} onClick={() => onChange(value - 1)} className="grid size-10 place-items-center rounded-full text-ink-700 transition hover:bg-mist-100 disabled:opacity-30">
         <Minus size={18} />
       </button>
       <span className="w-10 text-center font-display text-lg font-semibold tabular-nums" aria-live="polite">{value}</span>
-      <button type="button" aria-label={`More ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)} className="grid size-10 place-items-center rounded-full text-ink-700 transition hover:bg-mist-100 disabled:opacity-30">
+      <button type="button" aria-label={t("More {{what}}", { what: t(label) })} disabled={value >= max} onClick={() => onChange(value + 1)} className="grid size-10 place-items-center rounded-full text-ink-700 transition hover:bg-mist-100 disabled:opacity-30">
         <Plus size={18} />
       </button>
     </div>
@@ -127,7 +131,9 @@ export function Stepper({ value, onChange, min, max, label }: { value: number; o
 }
 
 // ---------- Sheet (modal on desktop, bottom sheet on phones)
-export function Sheet({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+export function Sheet({ open, onClose, title: rawTitle, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  const { t } = useTranslation();
+  const title = t(rawTitle);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -160,7 +166,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-mist-300 md:hidden" />
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="font-display text-2xl font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full text-ink-500 hover:bg-mist-100">
+          <button onClick={onClose} aria-label={t("Close")} className="grid size-9 shrink-0 place-items-center rounded-full text-ink-500 hover:bg-mist-100">
             <X size={20} />
           </button>
         </div>
@@ -171,31 +177,36 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
 }
 
 export function EmptyState({ icon, title, text, action }: { icon: ReactNode; title: string; text: string; action?: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <div className="mx-auto flex max-w-sm flex-col items-center px-4 py-14 text-center">
       <div className="mb-4 grid size-16 place-items-center rounded-3xl bg-lake-50 text-lake-600">{icon}</div>
-      <h3 className="font-display text-xl font-semibold">{title}</h3>
-      <p className="mt-1.5 text-ink-500">{text}</p>
+      <h3 className="font-display text-xl font-semibold">{t(title)}</h3>
+      <p className="mt-1.5 text-ink-500">{t(text)}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-apricot-50 px-4 py-3 text-sm text-apricot-800" role="alert">
-      <span>{message}</span>
-      {onRetry && <button onClick={onRetry} className="font-semibold underline underline-offset-2">Try again</button>}
+      <span>{t(message)}</span>
+      {onRetry && <button onClick={onRetry} className="font-semibold underline underline-offset-2">{t("Try again")}</button>}
     </div>
   );
 }
 
-export const PageTitle = ({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) => (
-  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h1 className="font-display text-3xl font-semibold md:text-4xl">{title}</h1>
-      {sub && <p className="mt-1 max-w-xl text-ink-500">{sub}</p>}
+export function PageTitle({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="font-display text-3xl font-semibold md:text-4xl">{t(title)}</h1>
+        {sub && <p className="mt-1 max-w-xl text-ink-500">{t(sub)}</p>}
+      </div>
+      {right}
     </div>
-    {right}
-  </div>
-);
+  );
+}

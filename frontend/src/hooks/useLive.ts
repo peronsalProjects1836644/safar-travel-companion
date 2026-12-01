@@ -1,7 +1,13 @@
+import { saveLocation } from "@/offline/offline";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, tokens, wsUrl } from "@/api/client";
 import type { LiveState } from "@/api/types";
 import { haversineKm } from "@/lib/geo";
+import i18n from "@/i18n";
+
+const BLOCKED = "Location is blocked. Allow location for this site in your browser settings, or use the demo walk.";
+const UNAVAILABLE = "Location is unavailable right now. Check that GPS is on.";
+const LOCATION_ERRORS = [BLOCKED, UNAVAILABLE].flatMap((k) => [k, i18n.t(k)]);
 
 export type Pos = { lat: number; lng: number; accuracy?: number };
 export type Link = "off" | "connecting" | "live" | "fallback";
@@ -90,8 +96,8 @@ export function useLive(opts: { enabled: boolean; source: Source; target: { lat:
         } else if (m.type === "state") handleState(m as unknown as LiveState);
         else if (m.type === "error") {
           if (m.code === "invalid_token") await api("/auth/me").catch(() => {}); // refreshes the token, then we reconnect
-          else if (m.code === "no_active_trip") setError("No trip is in progress. Start one from your trip page.");
-          else if (m.code !== "bad_location") setError(m.message ?? "Live tracking hit a problem.");
+          else if (m.code === "no_active_trip") setError(i18n.t("No trip is in progress. Start one from your trip page."));
+          else if (m.code !== "bad_location") setError(m.message ?? i18n.t("Live tracking hit a problem."));
         }
       };
       sock.onclose = () => {
@@ -120,16 +126,17 @@ export function useLive(opts: { enabled: boolean; source: Source; target: { lat:
   // ---- real GPS
   useEffect(() => {
     if (!enabled || source !== "gps") return;
-    if (!("geolocation" in navigator)) { setError("This browser cannot share a location."); return; }
+    if (!("geolocation" in navigator)) { setError(i18n.t("This browser cannot share a location.")); return; }
     const id = navigator.geolocation.watchPosition(
       (g) => {
         const p = { lat: g.coords.latitude, lng: g.coords.longitude, accuracy: g.coords.accuracy };
         latest.current = p;
         setPos(p);
-        setError((e) => (e?.startsWith("Location") ? null : e));
+        saveLocation(p.lat, p.lng);
+        setError((e) => (e && LOCATION_ERRORS.includes(e) ? null : e));
         send(p);
       },
-      (err) => setError(err.code === 1 ? "Location is blocked. Allow location for this site in your browser settings, or use the demo walk." : "Location is unavailable right now. Check that GPS is on."),
+      (err) => setError(err.code === 1 ? i18n.t(BLOCKED) : i18n.t(UNAVAILABLE)),
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 25_000 },
     );
     return () => navigator.geolocation.clearWatch(id);

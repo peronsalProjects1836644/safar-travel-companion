@@ -950,6 +950,8 @@ export interface components {
              * @enum {string}
              */
             pace: "relaxed" | "balanced" | "packed";
+            /** Language */
+            language?: ("en" | "ur") | null;
         };
         /** ProfileUpdate */
         ProfileUpdate: {

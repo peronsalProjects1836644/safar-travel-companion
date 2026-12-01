@@ -70,7 +70,7 @@ export default function Admin() {
 
       <section>
         <h2 className="mb-3 font-display text-2xl font-semibold">Places</h2>
-        <div className="relative mb-4 max-w-md"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-400" /><Input placeholder="Search places" aria-label="Search places" value={q} onChange={(e) => setQ(e.target.value)} className="pl-11" /></div>
+        <div className="relative mb-4 max-w-md"><Search size={18} className="absolute start-4 top-1/2 -translate-y-1/2 text-ink-400" /><Input placeholder="Search places" aria-label="Search places" value={q} onChange={(e) => setQ(e.target.value)} className="ps-11" /></div>
         <Card className="divide-y divide-mist-200 overflow-hidden">
           {places.data?.items.map((p) => (
             <div key={p.id} className="flex items-center gap-3 p-4">

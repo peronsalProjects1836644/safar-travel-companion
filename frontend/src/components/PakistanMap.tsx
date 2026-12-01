@@ -1,17 +1,19 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { Destination } from "@/api/types";
 import { MAP_H, MAP_W, outlinePath, project } from "@/lib/pakistan";
 import { cn } from "@/lib/cn";
 
 /** Home explorer: every destination is a pin. Pins are keyboard focusable and work by tap. */
 export function PakistanMap({ destinations, selected, onSelect }: { destinations: Destination[]; selected?: string; onSelect: (name: string) => void }) {
+  const { t } = useTranslation();
   const outline = useMemo(outlinePath, []);
   const pins = useMemo(
     () => destinations.map((d) => ({ d, xy: project(d.lng, d.lat) })).sort((a, b) => a.xy[1] - b.xy[1]),
     [destinations],
   );
   return (
-    <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="mx-auto w-full max-w-[40rem]" role="group" aria-label="Map of Pakistan with destinations">
+    <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="mx-auto w-full max-w-[40rem]" role="group" aria-label={t("Map of Pakistan with destinations")}>
       <defs>
         <linearGradient id="pk-fill" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#1f8a88" stopOpacity="0.5" />
@@ -27,7 +29,7 @@ export function PakistanMap({ destinations, selected, onSelect }: { destinations
             key={d.name}
             role="button"
             tabIndex={0}
-            aria-label={`${d.name}, ${d.count} places`}
+            aria-label={`${d.name}, ${t("{{n}} places", { n: d.count })}`}
             aria-pressed={on}
             onClick={() => onSelect(d.name)}
             onMouseEnter={() => onSelect(d.name)}

@@ -1,5 +1,6 @@
 import { ArrowRight, Navigation, ShieldAlert, Wallet } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useDestinations, usePlaces, useTrips } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthProvider";
@@ -11,18 +12,19 @@ import { Skeleton } from "@/components/ui";
 import { dateRange } from "@/lib/format";
 
 function Spotlight({ d }: { d: Destination }) {
+  const { t } = useTranslation();
   return (
-    <div key={d.name} className="fade-in flex items-center gap-4 rounded-3xl border border-white/15 bg-white/10 p-3 pr-4 backdrop-blur-md sm:gap-5 sm:p-4">
+    <div key={d.name} className="fade-in flex items-center gap-4 rounded-3xl border border-white/15 bg-white/10 p-3 pe-4 backdrop-blur-md sm:gap-5 sm:p-4">
       <PlaceImage src={d.image_url} name={d.name} category="mountains" className="size-20 shrink-0 rounded-2xl sm:size-24" iconSize={30} />
       <div className="min-w-0 flex-1">
         <h2 className="truncate font-display text-xl font-semibold sm:text-2xl">{d.name}</h2>
-        <p className="text-sm text-white/70">{d.region}, {d.count} {d.count === 1 ? "place" : "places"}</p>
+        <p className="text-sm text-white/70"><bdi>{d.region}</bdi>{t(", ")}{t(d.count === 1 ? "{{n}} place" : "{{n}} places", { n: d.count })}</p>
         <div className="mt-2.5 flex flex-wrap gap-2">
           <Link to={`/plan?destination=${encodeURIComponent(d.name)}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-apricot-500 px-4 text-sm font-semibold text-ink-900 transition hover:bg-white">
-            Plan a trip here <ArrowRight size={15} />
+            {t("Plan a trip here")} <ArrowRight size={15} className="rtl:rotate-180" />
           </Link>
           <Link to={`/explore?destination=${encodeURIComponent(d.name)}`} className="inline-flex h-9 items-center rounded-full border border-white/30 px-4 text-sm font-semibold transition hover:bg-white/10">
-            See places
+            {t("See places")}
           </Link>
         </div>
       </div>
@@ -31,6 +33,7 @@ function Spotlight({ d }: { d: Destination }) {
 }
 
 export default function Home() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const dest = useDestinations();
   const places = usePlaces({ limit: 6 });
@@ -50,24 +53,24 @@ export default function Home() {
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-6 p-6 md:p-10 lg:grid-cols-[1fr_1.05fr] lg:p-14">
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
               {resume && (
-                <Link to={active ? "/live" : `/trips/${resume.id}`} className="mb-6 inline-flex max-w-full items-center gap-3 rounded-full border border-white/20 bg-white/10 py-1.5 pl-2 pr-4 backdrop-blur transition hover:bg-white/15">
+                <Link to={active ? "/live" : `/trips/${resume.id}`} className="mb-6 inline-flex max-w-full items-center gap-3 rounded-full border border-white/20 bg-white/10 py-1.5 ps-2 pe-4 backdrop-blur transition hover:bg-white/15">
                   <span className={`grid size-8 shrink-0 place-items-center rounded-full ${active ? "bg-apricot-500 text-ink-900" : "bg-lake-100 text-lake-700"}`}><Navigation size={16} /></span>
-                  <span className="truncate text-sm font-semibold">{active ? "Trip in progress: " : "Up next: "}{resume.title}<span className="font-normal text-white/70"> ({dateRange(resume.start_date, resume.days)})</span></span>
-                  <ArrowRight size={16} className="shrink-0 text-white/70" />
+                  <span className="truncate text-sm font-semibold">{t(active ? "Trip in progress:" : "Up next:")} {resume.title}<span className="font-normal text-white/70"> ({dateRange(resume.start_date, resume.days)})</span></span>
+                  <ArrowRight size={16} className="shrink-0 text-white/70 rtl:rotate-180" />
                 </Link>
               )}
               <h1 className="font-display text-[2.5rem] font-semibold leading-[1.03] text-balance sm:text-6xl">
-                Find your next journey in Pakistan.
+                {t("Find your next journey in Pakistan.")}
               </h1>
               <p className="mt-5 max-w-lg text-lg text-white/75 text-pretty">
-                Pick a place on the map, tell Safar what you enjoy, and get a day-by-day plan with a budget. On the road, it follows your trip and keeps help one tap away.
+                {t("Pick a place on the map, tell Safar what you enjoy, and get a day-by-day plan with a budget. On the road, it follows your trip and keeps help one tap away.")}
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to="/plan" className="inline-flex h-12 items-center gap-2 rounded-full bg-apricot-500 px-6 text-base font-semibold text-ink-900 shadow-soft transition hover:bg-white sm:h-14 sm:px-7">
-                  Plan my trip <ArrowRight size={18} />
+                  {t("Plan my trip")} <ArrowRight size={18} className="rtl:rotate-180" />
                 </Link>
                 <Link to="/explore" className="inline-flex h-12 items-center rounded-full border border-white/30 px-6 text-base font-semibold transition hover:bg-white/10 sm:h-14 sm:px-7">
-                  Explore places
+                  {t("Explore places")}
                 </Link>
               </div>
             </div>
@@ -80,7 +83,7 @@ export default function Home() {
             </div>
             <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">
               {current && <Spotlight d={current} />}
-              <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [mask-image:linear-gradient(to_right,#000_88%,transparent)]" role="group" aria-label="Destinations">
+              <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [mask-image:linear-gradient(to_right,#000_88%,transparent)]" role="group" aria-label={t("Destinations")}>
                 {dest.data?.map((d) => (
                   <button key={d.name} type="button" onClick={() => setPicked(d.name)} aria-pressed={d.name === current?.name}
                     className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${d.name === current?.name ? "border-apricot-500 bg-apricot-500 text-ink-900" : "border-white/25 text-white/85 hover:bg-white/10"}`}>
@@ -95,14 +98,14 @@ export default function Home() {
 
       <section className="mx-auto max-w-7xl px-4 py-8 md:px-8">
         <div className="mb-5 flex items-end justify-between">
-          <h2 className="font-display text-2xl font-semibold md:text-3xl">Where to?</h2>
-          <Link to="/explore" className="text-sm font-semibold text-lake-700 hover:underline">All places</Link>
+          <h2 className="font-display text-2xl font-semibold md:text-3xl">{t("Where to?")}</h2>
+          <Link to="/explore" className="text-sm font-semibold text-lake-700 hover:underline">{t("All places")}</Link>
         </div>
         <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-3 md:-mx-8 md:px-8">
           {dest.isLoading
             ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-64 w-52 shrink-0 rounded-card" />)
             : dest.data?.map((d) => <DestinationCard key={d.name} d={d} className="h-64 w-52 shrink-0 snap-start sm:w-60" />)}
-          {dest.isError && <p className="py-6 text-ink-500">Destinations could not be loaded. Check that the server is running.</p>}
+          {dest.isError && <p className="py-6 text-ink-500">{t("Destinations could not be loaded. Check that the server is running.")}</p>}
         </div>
       </section>
 
@@ -115,28 +118,28 @@ export default function Home() {
           ].map((f) => (
             <div key={f.t} className="rounded-3xl bg-white/70 p-6 backdrop-blur">
               <span className="mb-4 grid size-11 place-items-center rounded-2xl bg-lake-600 text-white"><f.icon size={22} /></span>
-              <h3 className="font-display text-xl font-semibold">{f.t}</h3>
-              <p className="mt-2 text-ink-500">{f.d}</p>
+              <h3 className="font-display text-xl font-semibold">{t(f.t)}</h3>
+              <p className="mt-2 text-ink-500">{t(f.d)}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-8 md:px-8">
-        <h2 className="mb-5 font-display text-2xl font-semibold md:text-3xl">Start with these</h2>
+        <h2 className="mb-5 font-display text-2xl font-semibold md:text-3xl">{t("Start with these")}</h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {places.isLoading ? Array.from({ length: 3 }, (_, i) => <PlaceCardSkeleton key={i} />) : places.data?.items.map((p) => <PlaceCard key={p.id} place={p} />)}
         </div>
         {places.data && places.data.items.length === 0 && (
-          <p className="rounded-2xl bg-white p-6 text-ink-500 shadow-soft">No places yet. Load them with the seed script.</p>
+          <p className="rounded-2xl bg-white p-6 text-ink-500 shadow-soft">{t("No places yet. Load them with the seed script.")}</p>
         )}
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-10 md:px-8">
         <div className="relative isolate overflow-hidden rounded-[2rem] bg-ink-900 px-6 py-12 text-white md:px-14">
           <div className="absolute inset-0 -z-10 opacity-60"><ContourArt seed="cta-band" category="lakes" lines={14} className="mix-blend-soft-light" /></div>
-          <h2 className="max-w-xl font-display text-3xl font-semibold text-balance md:text-4xl">Pick a destination and have a plan in under a minute.</h2>
-          <Link to="/plan" className="mt-6 inline-flex h-14 items-center gap-2 rounded-full bg-apricot-500 px-7 font-semibold text-ink-900 transition hover:bg-white">Plan a trip <ArrowRight size={18} /></Link>
+          <h2 className="max-w-xl font-display text-3xl font-semibold text-balance md:text-4xl">{t("Pick a destination and have a plan in under a minute.")}</h2>
+          <Link to="/plan" className="mt-6 inline-flex h-14 items-center gap-2 rounded-full bg-apricot-500 px-7 font-semibold text-ink-900 transition hover:bg-white">{t("Plan a trip")} <ArrowRight size={18} className="rtl:rotate-180" /></Link>
         </div>
       </section>
     </>
