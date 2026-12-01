@@ -58,6 +58,7 @@ Test accounts only. Never use a real password.
 | Check | Expected | Checked so far |
 |---|---|---|
 | Switch to Urdu on a phone-size screen | Right-to-left layout, no sideways scrolling, all menus in Urdu | Local browser, 14 pages |
+| Trip in progress button | Hidden on Home and trip pages so it never covers a route card | Local browser, English and Urdu |
 | Place names, trip titles and tips | Stay in English | Known limit |
 | Urdu wording | Read by a native speaker | Not done |
 
@@ -74,7 +75,10 @@ Test accounts only. Never use a real password.
 | Check | Expected | Checked so far |
 |---|---|---|
 | AI key missing or wrong | Trips use the standard planner, chat says the assistant is unavailable | Local browser, wrong key on purpose |
-| AI planning and chat with a free model | A valid plan and a helpful answer | Not done: run `python -m scripts.check_openrouter` with your key |
+| Daily limit reached (10 per person, 45 in total) | Trips use the standard planner, chat shows a clear message | Automated tests |
+| OpenRouter says its limit is reached | AI calls pause for 15 minutes and chat says the free model is at its limit | Automated test |
+| AI planning and chat with the free model | A valid plan that differs from the standard planner, and a plain answer | Not done yet. Run `python -m scripts.check_openrouter` with the key set, then try a trip |
+| Model name in use | The model set on the server | Not confirmed, the value is hidden in Vercel |
 
 ## Release
 
