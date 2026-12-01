@@ -12,6 +12,8 @@ type Props = { trip: Trip; day: number; onPreview: (r: RouteOut | null) => void 
 
 const mins = (m: number) => (m >= 60 ? i18n.t("{{h}} h {{m}} min", { h: Math.floor(m / 60), m: m % 60 }) : i18n.t("{{m}} min", { m }));
 
+const STALE = " The road data is older than usual.";
+
 export default function RouteCard({ trip, day, onPreview }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -103,7 +105,7 @@ export default function RouteCard({ trip, day, onPreview }: Props) {
           <div className="font-semibold">{t("Total: {{km}} km, about {{time}}", { km: res.total_km.toFixed(1), time: mins(res.total_min) })}</div>
           {pending && res.changed && saved > 0 && <div className="text-lake-700">{t("About {{m}} min less than the current order.", { m: saved })}</div>}
           {pending && !res.changed && res.algorithm && <div className="text-ink-600">{t("The current order is already the shortest this method found.")}</div>}
-          <div className="text-ink-600">{t(res.note)}</div>
+          <div className="text-ink-600">{t(res.note.replace(STALE, ""))}{res.note.includes(STALE) ? ` ${t(STALE.trim())}` : ""}</div>
           <div className="text-xs text-ink-500">{t("Calculated {{at}}.", { at: new Date(res.fetched_at).toLocaleTimeString(undefined, { timeStyle: "short" }) })}{res.algorithm ? ` ${t("Order found with nearest-neighbour and 2-opt, a fast heuristic that is not guaranteed to be the best possible.")}` : ""}</div>
           {res.geometry_source === "straight" && <div className="text-xs text-ink-500">{t("The map line goes stop to stop and does not follow roads.")}</div>}
           {res.unreachable.length > 0 && (

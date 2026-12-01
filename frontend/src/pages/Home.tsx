@@ -55,7 +55,7 @@ export default function Home() {
               {resume && (
                 <Link to={active ? "/live" : `/trips/${resume.id}`} className="mb-6 inline-flex max-w-full items-center gap-3 rounded-full border border-white/20 bg-white/10 py-1.5 ps-2 pe-4 backdrop-blur transition hover:bg-white/15">
                   <span className={`grid size-8 shrink-0 place-items-center rounded-full ${active ? "bg-apricot-500 text-ink-900" : "bg-lake-100 text-lake-700"}`}><Navigation size={16} /></span>
-                  <span className="truncate text-sm font-semibold">{t(active ? "Trip in progress:" : "Up next:")} {resume.title}<span className="font-normal text-white/70"> ({dateRange(resume.start_date, resume.days)})</span></span>
+                  <span className="truncate text-sm font-semibold">{t(active ? "Trip in progress:" : "Up next:")} <bdi>{resume.title}</bdi><bdi className="font-normal text-white/70"> ({dateRange(resume.start_date, resume.days)})</bdi></span>
                   <ArrowRight size={16} className="shrink-0 text-white/70 rtl:rotate-180" />
                 </Link>
               )}
@@ -130,6 +130,7 @@ export default function Home() {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {places.isLoading ? Array.from({ length: 3 }, (_, i) => <PlaceCardSkeleton key={i} />) : places.data?.items.map((p) => <PlaceCard key={p.id} place={p} />)}
         </div>
+        {places.isError && <p className="rounded-2xl bg-white p-6 text-ink-500 shadow-soft">{t("Places could not be loaded. Check that the server is running.")}</p>}
         {places.data && places.data.items.length === 0 && (
           <p className="rounded-2xl bg-white p-6 text-ink-500 shadow-soft">{t("No places yet. Load them with the seed script.")}</p>
         )}

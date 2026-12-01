@@ -25,7 +25,7 @@ export function PlaceCard({ place, onAdd, compact }: { place: Place; onAdd?: () 
           <div className="flex flex-wrap items-center gap-1.5">
             <Tag tone="lake"><cat.icon size={13} /> {cat.label}</Tag>
             <Tag><Clock size={12} /> {duration(place.avg_visit_minutes)}</Tag>
-            <Tag>{priceLabel(place.price_level)}</Tag>
+            <Tag title={t("Estimated cost level, not a live price")}>{priceLabel(place.price_level)}</Tag>
           </div>
         </div>
       </Link>

@@ -2,7 +2,7 @@ import { Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/api/client";
-import { deletePlace, savePlace, useAdminUsers, usePlaces, useSetDisabled, useStats } from "@/api/hooks";
+import { createNotice, deleteNotice, deletePlace, savePlace, useAdminNotices, useAdminUsers, useDestinations, usePlaces, useSetDisabled, useStats, type NoticeInput } from "@/api/hooks";
 import type { Place } from "@/api/types";
 import { useToast } from "@/components/Toast";
 import { Button, Card, ErrorNote, Field, Input, PageTitle, Sheet, Skeleton, Tag, inputClass } from "@/components/ui";
@@ -44,6 +44,80 @@ function EditPlace({ place, onClose }: { place: Place; onClose: () => void }) {
   );
 }
 
+const EMPTY_NOTICE: NoticeInput = { destination: "", title: "", detail: "", severity: "info", source: "", starts_on: null, ends_on: null };
+
+function Notices() {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const notices = useAdminNotices();
+  const dest = useDestinations();
+  const [f, setF] = useState<NoticeInput>(EMPTY_NOTICE);
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const valid = f.destination && f.title.trim() && f.detail.trim() && f.source.trim().length >= 2;
+  const save = async () => {
+    setBusy(true);
+    try {
+      await createNotice({ ...f, title: f.title.trim(), detail: f.detail.trim(), source: f.source.trim() });
+      qc.invalidateQueries({ queryKey: ["admin", "notices"] });
+      setF(EMPTY_NOTICE);
+      toast("Notice saved");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Could not save the notice.", "error");
+    }
+    setBusy(false);
+  };
+  return (
+    <section>
+      <h2 className="mb-1 font-display text-2xl font-semibold">Destination notices</h2>
+      <p className="mb-3 text-sm text-ink-500">Optional. Add a dated, sourced notice for a destination, such as a road closure or an official advisory. Only these notices feed the risk panel, and the source is always shown with them.</p>
+      <Card className="mb-4 space-y-4 p-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Destination">{(id) => (
+            <select id={id} value={f.destination} onChange={(e) => setF({ ...f, destination: e.target.value })} className={cn(inputClass, "cursor-pointer")}>
+              <option value="">Choose a destination</option>
+              {dest.data?.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}
+            </select>
+          )}</Field>
+          <Field label="Level">{(id) => (
+            <select id={id} value={f.severity} onChange={(e) => setF({ ...f, severity: e.target.value as NoticeInput["severity"] })} className={cn(inputClass, "cursor-pointer")}>
+              <option value="info">Information</option>
+              <option value="caution">Caution</option>
+              <option value="warning">Warning</option>
+            </select>
+          )}</Field>
+        </div>
+        <Field label="Title (up to 80 characters)">{(id) => <Input id={id} maxLength={80} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />}</Field>
+        <Field label="Details (up to 300 characters)">{(id) => <textarea id={id} rows={3} maxLength={300} value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} className={cn(inputClass, "h-auto py-3")} />}</Field>
+        <Field label="Source, for example a government site or a news page">{(id) => <Input id={id} maxLength={120} value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} />}</Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Starts on (optional)">{(id) => <Input id={id} type="date" value={f.starts_on ?? ""} onChange={(e) => setF({ ...f, starts_on: e.target.value || null })} />}</Field>
+          <Field label="Ends on (optional)">{(id) => <Input id={id} type="date" value={f.ends_on ?? ""} onChange={(e) => setF({ ...f, ends_on: e.target.value || null })} />}</Field>
+        </div>
+        <Button size="lg" loading={busy} disabled={!valid} onClick={save}>Save notice</Button>
+      </Card>
+      {notices.isError && <ErrorNote message="Could not load notices." onRetry={() => notices.refetch()} />}
+      {notices.isLoading && <Skeleton className="h-16 w-full rounded-2xl" />}
+      {notices.data && notices.data.length === 0 && <p className="text-sm text-ink-500">No notices yet.</p>}
+      {!!notices.data?.length && (
+        <Card className="divide-y divide-mist-200 overflow-hidden">
+          {notices.data.map((n) => (
+            <div key={n.id} className="flex items-center gap-3 p-4">
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-semibold">{n.title}</div>
+                <div className="truncate text-sm text-ink-500">{n.destination}, {n.severity}. Source: {n.source}</div>
+              </div>
+              {confirm === n.id ? (
+                <Button size="sm" variant="danger" onClick={async () => { try { await deleteNotice(n.id); qc.invalidateQueries({ queryKey: ["admin", "notices"] }); toast("Notice deleted"); } catch { toast("Could not delete.", "error"); } setConfirm(null); }}>Confirm</Button>
+              ) : <button aria-label={`Delete notice ${n.title}`} onClick={() => setConfirm(n.id)} className="grid size-9 place-items-center rounded-full text-ink-400 hover:bg-sos-100 hover:text-sos-600"><Trash2 size={17} /></button>}
+            </div>
+          ))}
+        </Card>
+      )}
+    </section>
+  );
+}
+
 export default function Admin() {
   const toast = useToast();
   const qc = useQueryClient();
@@ -71,6 +145,9 @@ export default function Admin() {
       <section>
         <h2 className="mb-3 font-display text-2xl font-semibold">Places</h2>
         <div className="relative mb-4 max-w-md"><Search size={18} className="absolute start-4 top-1/2 -translate-y-1/2 text-ink-400" /><Input placeholder="Search places" aria-label="Search places" value={q} onChange={(e) => setQ(e.target.value)} className="ps-11" /></div>
+        {places.isError && <ErrorNote message="Places could not be loaded." onRetry={() => places.refetch()} />}
+        {places.isLoading && <Skeleton className="h-20 w-full rounded-2xl" />}
+        {places.data && places.data.items.length === 0 && <p className="text-sm text-ink-500">No places match this search.</p>}
         <Card className="divide-y divide-mist-200 overflow-hidden">
           {places.data?.items.map((p) => (
             <div key={p.id} className="flex items-center gap-3 p-4">
@@ -89,6 +166,9 @@ export default function Admin() {
 
       <section>
         <h2 className="mb-3 font-display text-2xl font-semibold">Users</h2>
+        {users.isError && <ErrorNote message="Users could not be loaded." onRetry={() => users.refetch()} />}
+        {users.isLoading && <Skeleton className="h-20 w-full rounded-2xl" />}
+        {users.data && users.data.length === 0 && <p className="text-sm text-ink-500">No users yet.</p>}
         <Card className="divide-y divide-mist-200 overflow-hidden">
           {users.data?.map((u) => (
             <div key={u.id} className="flex items-center gap-3 p-4">
@@ -99,6 +179,7 @@ export default function Admin() {
           ))}
         </Card>
       </section>
+      <Notices />
       {editing && <EditPlace place={editing} onClose={() => setEditing(null)} />}
     </div>
   );

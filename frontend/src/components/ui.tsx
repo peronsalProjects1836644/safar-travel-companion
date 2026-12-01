@@ -51,8 +51,9 @@ export function Chip({ active, onClick, children, className }: { active?: boolea
   );
 }
 
-export const Tag = ({ children, tone = "mist", className }: { children: ReactNode; tone?: "mist" | "lake" | "apricot" | "sos"; className?: string }) => (
+export const Tag = ({ children, tone = "mist", className, title }: { children: ReactNode; tone?: "mist" | "lake" | "apricot" | "sos"; className?: string; title?: string }) => (
   <span
+    title={title}
     className={cn(
       "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
       tone === "mist" && "bg-mist-100 text-ink-700",

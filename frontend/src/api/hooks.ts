@@ -165,6 +165,12 @@ export const useSetDisabled = () => {
 export const savePlace = (id: string, body: Omit<Place, "id" | "distance_km">) => api<Place>(`/admin/places/${id}`, { method: "PUT", body });
 export const deletePlace = (id: string) => api<void>(`/admin/places/${id}`, { method: "DELETE" });
 
+export type Notice = { id: string; destination: string; title: string; detail: string; severity: "info" | "caution" | "warning"; source: string; starts_on: string | null; ends_on: string | null };
+export type NoticeInput = Omit<Notice, "id">;
+export const useAdminNotices = () => useQuery({ queryKey: ["admin", "notices"], queryFn: () => api<Notice[]>("/admin/notices") });
+export const createNotice = (body: NoticeInput) => api<{ id: string }>("/admin/notices", { method: "POST", body });
+export const deleteNotice = (id: string) => api<void>(`/admin/notices/${id}`, { method: "DELETE" });
+
 export const useAddStopTo = () => {
   const qc = useQueryClient();
   return useMutation({

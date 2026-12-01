@@ -2,6 +2,7 @@ import { Check, Copy, MapPinOff, Phone, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card, EmptyState, Tag } from "@/components/ui";
+import i18n from "@/i18n";
 import { loadLocation, loadProfile, loadTrips, useOnline, type SavedLocation, type SavedProfile, type SavedTrip } from "@/offline/offline";
 
 // Bundled with the app so they are available with no connection. They are the usual national
@@ -14,7 +15,8 @@ const NUMBERS = [
   { label: "Motorway Police", number: "130" },
 ];
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const intl = (phone: string) => "+" + phone.replace(/^\+/, "");
+const when = (iso: string) => new Date(iso).toLocaleString(i18n.language === "ur" ? "ur-PK" : undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export default function Offline() {
   const { t } = useTranslation();
@@ -68,8 +70,8 @@ export default function Offline() {
           <ul className="space-y-2">
             {profile.contacts.map((c) => (
               <li key={c.phone + c.name}>
-                <a href={`tel:${c.phone}`} className="flex items-center justify-between rounded-2xl border border-mist-200 px-4 py-3 font-medium">
-                  <bdi>{c.name}</bdi><span className="flex items-center gap-2 text-lake-700" dir="ltr"><Phone size={16} />{c.phone}</span>
+                <a href={`tel:${intl(c.phone)}`} className="flex items-center justify-between rounded-2xl border border-mist-200 px-4 py-3 font-medium">
+                  <bdi>{c.name}</bdi><span className="flex items-center gap-2 text-lake-700" dir="ltr"><Phone size={16} />{intl(c.phone)}</span>
                 </a>
               </li>
             ))}
@@ -85,7 +87,7 @@ export default function Offline() {
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? t("Copied") : t("Copy message")}</Button>
           {profile?.contacts[0] && (
-            <a href={`sms:${profile.contacts[0].phone}?body=${encodeURIComponent(message)}`}><Button variant="danger">{t("Text {{name}}", { name: profile.contacts[0].name })}</Button></a>
+            <a href={`sms:${intl(profile.contacts[0].phone)}?body=${encodeURIComponent(message)}`}><Button variant="danger">{t("Text {{name}}", { name: profile.contacts[0].name })}</Button></a>
           )}
         </div>
         <p className="flex items-start gap-2 text-sm text-ink-500">

@@ -72,7 +72,7 @@ export default function ChatPanel({ tripId, suggestions }: { tripId?: string; su
       <div className="rounded-2xl bg-mist-100 p-5 text-ink-700">
         <Bot className="mb-2 text-ink-400" />
         <p className="font-semibold">{t("The assistant is switched off")}</p>
-        <p className="mt-1 text-sm text-ink-500">{t("It needs an OpenAI key on the server. Trip planning, maps and the live companion still work.")}</p>
+        <p className="mt-1 text-sm text-ink-500">{t("It needs an AI key on the server. Trip planning, maps and the live companion still work.")}</p>
       </div>
     );
 

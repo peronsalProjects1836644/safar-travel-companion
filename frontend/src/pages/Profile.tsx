@@ -50,14 +50,14 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 md:px-8 md:py-10">
-      <PageTitle title="Profile" sub={user.email} />
+      <PageTitle title={t("Profile")} sub={user.email} />
       {error && <ErrorNote message={error} />}
 
       <Card className="space-y-5 p-6">
         <h2 className="font-display text-xl font-semibold">{t("About you")}</h2>
-        <Field label="Name">{(id) => <Input id={id} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />}</Field>
+        <Field label={t("Name")}>{(id) => <Input id={id} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />}</Field>
         <div>
-          <div className="mb-2 text-sm font-semibold text-ink-700">{t("Default interests")}</div>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-semibold text-ink-700">{t("Default interests")}</span><span className="text-xs text-ink-400">{t("Choose up to 6 ({{n}} chosen)", { n: interests.length })}</span></div>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(CATEGORY) as Category[]).map((c) => {
               const i = categoryOf(c);
@@ -81,7 +81,7 @@ export default function Profile() {
           {contacts.map((c, i) => (
             <li key={c.phone} className="flex items-center gap-3 rounded-2xl bg-mist-50 p-3">
               <span className="grid size-10 place-items-center rounded-full bg-lake-100 text-lake-700"><UserRound size={18} /></span>
-              <div className="min-w-0 flex-1"><div className="truncate font-semibold">{c.name}</div><div className="text-sm text-ink-500">+{c.phone}</div></div>
+              <div className="min-w-0 flex-1"><bdi className="block truncate font-semibold">{c.name}</bdi><div className="text-sm text-ink-500" dir="ltr">+{c.phone.replace(/^\+/, "")}</div></div>
               <button aria-label={t("Remove {{name}}", { name: c.name })} onClick={async () => { const next = contacts.filter((_, j) => j !== i); if (await save({ emergency_contacts: next }, "Contact removed")) setContacts(next); }} className="grid size-9 place-items-center rounded-full text-ink-400 hover:bg-sos-100 hover:text-sos-600"><Trash2 size={17} /></button>
             </li>
           ))}
@@ -114,6 +114,7 @@ export default function Profile() {
         <div>
           <h2 className="font-display text-xl font-semibold">{t("Account")}</h2>
           <p className="text-sm text-ink-500">{ai.data?.available ? t("{{n}} AI requests left today", { n: ai.data.remaining_today }) : t("The AI assistant is off on this server.")}</p>
+          <p className="mt-1 text-sm text-ink-500">{t("Signing out also removes the trips and contacts saved on this device.")}</p>
         </div>
         <Button variant="outline" onClick={logout}>{t("Sign out")}</Button>
       </Card>

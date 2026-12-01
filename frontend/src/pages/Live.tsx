@@ -153,7 +153,7 @@ export default function Live() {
           <div className="text-xs font-semibold text-lake-300">{tr("Next stop")}</div>
           <div className="mt-0.5 font-display text-xl font-semibold leading-snug">{next.name}</div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/80">
-            {next.eta_min != null && <span>{tr("{{m}} min away, about {{km}} km", { m: next.eta_min, km: next.distance_km })}</span>}
+            {next.eta_min != null && <span>{tr("{{m}} min away, about {{km}} km (estimate)", { m: next.eta_min, km: next.distance_km })}</span>}
             <span>{tr("Planned {{t}}", { t: state?.next_stop?.planned_start ?? firstOpen?.start_time })}{state?.next_stop && <>{tr(", arriving around {{t}}", { t: state.next_stop.eta_clock })}</>}</span>
           </div>
           <a href={googleDirections(next.lat, next.lng)} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-apricot-500 px-4 text-sm font-semibold text-ink-900"><Navigation size={16} /> {tr("Directions")}</a>

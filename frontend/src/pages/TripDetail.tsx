@@ -1,4 +1,4 @@
-import { ArrowLeft, Bot, CalendarDays, Check, Clock, CloudRain, Navigation, Pencil, Plus, Sparkles, Trash2, TriangleAlert, Users, Wallet, X } from "lucide-react";
+import { ArrowLeft, Bot, CalendarDays, Check, Clock, CloudRain, ExternalLink, Navigation, Pencil, Plus, Sparkles, Trash2, TriangleAlert, Users, Wallet, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { saveTrip } from "@/offline/offline";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,7 @@ import { useToast } from "@/components/Toast";
 import { Button, Card, Chip, EmptyState, ErrorNote, Input, Sheet, Skeleton, Tag } from "@/components/ui";
 import { categoryOf } from "@/lib/categories";
 import { cn } from "@/lib/cn";
+import { googleDirections } from "@/lib/geo";
 import { cap, dateRange, duration, endTime, pkr, priceLabel, shortDate, weekday } from "@/lib/format";
 
 const BAR = ["#1f8a88", "#f0a35e", "#12282d", "#8fd3cf", "#d9822f", "#587176"];
@@ -81,6 +82,7 @@ export default function TripDetail() {
 
   const rename = useRenameTrip(id ?? "");
   const remove = useRemoveStop(id ?? "");
+  const addStop = useAddStop(id ?? "");
   const start = useStartTrip(id ?? "");
   const complete = useCompleteTrip(id ?? "");
   const del = useDeleteTrip();
@@ -183,7 +185,7 @@ export default function TripDetail() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 dir="auto" className="font-display text-2xl font-semibold">{current.theme}</h2>
-              <p className="text-sm text-ink-500">{current.stops.length === 0 ? tr("No stops planned") : tr("{{n}} stops", { n: current.stops.length }) + (current.distance_km ? tr(", about {{km}} km between them", { km: current.distance_km }) : "")}</p>
+              <p className="text-sm text-ink-500">{current.stops.length === 0 ? tr("No stops planned") : tr("{{n}} stops", { n: current.stops.length }) + (current.distance_km ? tr(", about {{km}} km between them (estimate)", { km: current.distance_km }) : "")}</p>
             </div>
             {dayWeather && (
               <Tag tone={dayWeather.is_wet ? "sos" : "lake"} className="!px-3 !py-1.5 !text-sm">
@@ -226,7 +228,25 @@ export default function TripDetail() {
                       )}
                     </div>
                     {s.tip && <p dir="auto" className="mt-2 text-[15px] text-ink-700">{s.tip}</p>}
-                    <div className="mt-3 flex flex-wrap gap-1.5"><Tag tone="lake"><c.icon size={12} /> {c.label}</Tag><Tag>{priceLabel(s.price_level)}</Tag><Tag>{tr(s.indoor ? "Indoors" : "Outdoors")}</Tag></div>
+                    <div className="mt-3 flex flex-wrap gap-1.5"><Tag tone="lake"><c.icon size={12} /> {c.label}</Tag><Tag title={tr("Estimated cost level, not a live price")}>{priceLabel(s.price_level)}</Tag><Tag>{tr(s.indoor ? "Indoors" : "Outdoors")}</Tag></div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-mist-200 pt-3">
+                      <a href={googleDirections(s.lat, s.lng)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-mist-300 px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-400"><ExternalLink size={14} /> {tr("Directions")}</a>
+                      {editable && !s.visited_at && t.itinerary.length > 1 && (
+                        <select aria-label={tr("Move to another day")} value="" disabled={addStop.isPending || remove.isPending}
+                          onChange={async (e) => {
+                            const to = Number(e.target.value);
+                            if (!to) return;
+                            const removed = await run(() => remove.mutateAsync({ day: current.day, index: i }));
+                            if (!removed) return;
+                            const added = await run(() => addStop.mutateAsync({ day: to, place_id: s.place_id }), tr("Moved to day {{n}}", { n: to }));
+                            if (!added) await run(() => addStop.mutateAsync({ day: current.day, place_id: s.place_id }));
+                          }}
+                          className="h-9 cursor-pointer rounded-full border border-mist-300 bg-white px-3 text-sm font-semibold text-ink-700">
+                          <option value="">{tr("Move to another day")}</option>
+                          {t.itinerary.filter((d) => d.day !== current.day).map((d) => <option key={d.day} value={d.day}>{tr("Move to day {{n}}", { n: d.day })}</option>)}
+                        </select>
+                      )}
+                    </div>
                   </Card>
                 </li>
               );
