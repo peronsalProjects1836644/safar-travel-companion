@@ -100,3 +100,16 @@ def test_destinations_carry_a_cover_photo_when_any_place_has_one(ctx):
                                                    "image_url": "https://example.com/p.jpg"}, headers=admin)
     rows = {d["name"]: d for d in ctx.client.get("/api/v1/destinations").json()}
     assert rows["Hunza"]["image_url"] == "https://example.com/p.jpg" and rows["Lahore"]["image_url"] is None
+
+
+def test_logos_are_never_used_as_a_place_or_destination_picture():
+    from app.models.place import DestinationOut, PlaceOut, is_photo
+
+    assert not is_photo("https://upload.wikimedia.org/wikipedia/en/9/9d/Lahore_Museum_logo.png")
+    assert not is_photo("https://example.com/a/Coat_of_arms.svg")
+    assert is_photo("https://upload.wikimedia.org/wikipedia/commons/4/46/HawkesBay.jpg")
+    assert not is_photo(None)
+    base = dict(id="a", name="A", destination="D", region="R", category="heritage", lat=1, lng=1)
+    assert PlaceOut(**base, image_url="https://x.org/Some_logo.png").image_url is None
+    assert PlaceOut(**base, image_url="https://x.org/photo.jpg").image_url == "https://x.org/photo.jpg"
+    assert DestinationOut(name="D", region="R", count=1, lat=1, lng=1, image_url="https://x.org/seal.png").image_url is None

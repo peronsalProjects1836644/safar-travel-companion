@@ -5,7 +5,7 @@ import re
 from app.core.errors import AppError
 from app.core.geo import bounding_box, haversine_km
 from app.core.timeutil import utcnow
-from app.models.place import PlaceBase, PlaceOut
+from app.models.place import PlaceBase, PlaceOut, is_photo
 
 _OUT_FIELDS = set(PlaceOut.model_fields) - {"id", "distance_km"}
 
@@ -88,7 +88,7 @@ async def destinations(db) -> list[dict]:
                 "count": {"$sum": 1},
                 "lat": {"$avg": "$lat"},
                 "lng": {"$avg": "$lng"},
-                "image_url": {"$max": "$image_url"},  # any one photo, null values are ignored
+                "images": {"$addToSet": "$image_url"},
             }
         },
         {"$sort": {"_id": 1}},
@@ -97,7 +97,7 @@ async def destinations(db) -> list[dict]:
     rows = await cursor.to_list(length=None)
     return [
         {"name": r["_id"], "region": r["region"], "count": r["count"],
-         "lat": round(r["lat"], 4), "lng": round(r["lng"], 4), "image_url": r.get("image_url")}
+         "lat": round(r["lat"], 4), "lng": round(r["lng"], 4), "image_url": next(iter(sorted(u for u in r.get("images", []) if is_photo(u))), None)}
         for r in rows
     ]
 

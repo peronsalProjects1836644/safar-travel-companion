@@ -1,6 +1,19 @@
-from pydantic import BaseModel, Field
+import re
+
+from pydantic import BaseModel, Field, field_validator
 
 from app.models.common import APIModel, Category, Lat, Lng, Season, Url
+
+_NOT_A_PHOTO = re.compile(r"logo|seal|emblem|coat[_-]of[_-]arms|flag[_-]of|icon|\.svg", re.IGNORECASE)
+
+
+def is_photo(url: str | None) -> bool:
+    """False for logos, seals, flags and icons, which are not pictures of a place."""
+    return bool(url) and not _NOT_A_PHOTO.search(url.rsplit("/", 1)[-1])
+
+
+def photo_or_none(url: str | None) -> str | None:
+    return url if is_photo(url) else None
 
 
 class PlaceBase(APIModel):
@@ -49,6 +62,8 @@ class PlaceOut(BaseModel):
     verified: bool = False
     distance_km: float | None = None
 
+    _photo = field_validator("image_url")(photo_or_none)
+
 
 class PlaceList(BaseModel):
     items: list[PlaceOut]
@@ -64,3 +79,5 @@ class DestinationOut(BaseModel):
     lat: float
     lng: float
     image_url: str | None = None
+
+    _photo = field_validator("image_url")(photo_or_none)
