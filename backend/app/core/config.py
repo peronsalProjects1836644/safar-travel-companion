@@ -38,8 +38,10 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ai_plan_max_tokens: int = 4000
     ai_chat_max_tokens: int = 1000
-    ai_daily_limit_per_user: int = 30
-    ai_daily_limit_global: int = 300
+    # Free OpenRouter models allow about 50 requests a day, so the defaults stay below that. Raise them for a paid key.
+    ai_daily_limit_per_user: int = 10
+    ai_daily_limit_global: int = 45
+    ai_rate_limit_pause_minutes: int = 15
     plan_cache_days: int = 7
 
     # Free external services

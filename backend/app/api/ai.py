@@ -11,7 +11,7 @@ from app.models.companion import ChatIn
 from app.repositories import trips as trips_repo
 from app.services import chat as chat_svc
 from app.services import usage
-from app.services.ai import AIUnavailable
+from app.services.ai import AIRateLimited, AIUnavailable
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -53,6 +53,9 @@ async def chat(
             async for piece in ai.chat_stream(context, messages, tag):
                 yield f"data: {json.dumps({'delta': piece})}\n\n"
             yield "data: [DONE]\n\n"
+        except AIRateLimited:
+            msg = {"message": "The free AI model has reached its limit for now. Please try again later."}
+            yield f"event: error\ndata: {json.dumps(msg)}\n\n"
         except AIUnavailable:
             msg = {"message": "The assistant is unavailable right now. Please try again."}
             yield f"event: error\ndata: {json.dumps(msg)}\n\n"

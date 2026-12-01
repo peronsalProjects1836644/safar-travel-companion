@@ -6,7 +6,10 @@ answers. All other logic (budget, distances, times) is done in code.
 
 import json
 import logging
+import time
 from collections.abc import AsyncIterator, Callable
+
+from openai import RateLimitError
 
 from app.core.config import Settings
 
@@ -15,6 +18,10 @@ log = logging.getLogger("app.ai")
 
 class AIUnavailable(Exception):
     """The AI service is not configured or the request to it failed."""
+
+
+class AIRateLimited(AIUnavailable):
+    """The model provider said its limit was reached. Calls pause for a while instead of failing again."""
 
 
 class AIInvalid(Exception):
@@ -87,10 +94,21 @@ class AIService:
     def __init__(self, client, settings: Settings):
         self.client = client
         self.settings = settings
+        self._paused_until = 0.0
 
     @property
     def available(self) -> bool:
         return self.client is not None
+
+    def _guard(self) -> None:
+        if time.monotonic() < self._paused_until:
+            raise AIRateLimited("paused after a rate limit")
+
+    def _failed(self, exc: Exception) -> Exception:
+        if isinstance(exc, RateLimitError):
+            self._paused_until = time.monotonic() + self.settings.ai_rate_limit_pause_minutes * 60
+            return AIRateLimited(type(exc).__name__)
+        return AIUnavailable(type(exc).__name__)
 
     def _extra(self) -> dict:
         models = self.settings.ai_fallback_models
@@ -102,6 +120,7 @@ class AIService:
         """Ask for a plan, validate it, and retry once with the reason if it was invalid."""
         if not self.available:
             raise AIUnavailable("No AI key is configured")
+        self._guard()
         messages = [
             {"role": "system", "content": SYSTEM_PLAN},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False, separators=(",", ":"))},
@@ -136,12 +155,13 @@ class AIService:
                 raise
             except Exception as exc:
                 log.warning("AI request failed (%s): %s", type(exc).__name__, exc)
-                raise AIUnavailable(type(exc).__name__) from exc
+                raise self._failed(exc) from exc
         raise AIInvalid(last_problem)
 
     async def chat_stream(self, context: str, messages: list[dict], user_tag: str) -> AsyncIterator[str]:
         if not self.available:
             raise AIUnavailable("No AI key is configured")
+        self._guard()
         full = [{"role": "system", "content": f"{SYSTEM_CHAT}\n\nCONTEXT:\n{context}"}, *messages]
         try:
             stream = await self.client.chat.completions.create(
@@ -160,4 +180,4 @@ class AIService:
                     yield text
         except Exception as exc:
             log.warning("AI stream failed (%s): %s", type(exc).__name__, exc)
-            raise AIUnavailable(type(exc).__name__) from exc
+            raise self._failed(exc) from exc
