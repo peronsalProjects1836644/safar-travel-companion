@@ -1,4 +1,4 @@
-import { Compass, LogOut, Map as MapIcon, Navigation, ShieldAlert, Sparkles, Luggage, UserRound, Settings2 } from "lucide-react";
+import { Compass, House, LogOut, Map as MapIcon, Navigation, ShieldAlert, Sparkles, Luggage, UserRound, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useTrips } from "@/api/hooks";
@@ -19,11 +19,12 @@ export function Logo({ light }: { light?: boolean }) {
 }
 
 const NAV = [
-  { to: "/explore", label: "Explore", icon: Compass },
-  { to: "/plan", label: "Plan", icon: Sparkles },
-  { to: "/trips", label: "My trips", icon: Luggage },
-  { to: "/live", label: "Live", icon: Navigation },
-  { to: "/safety", label: "Safety", icon: ShieldAlert },
+  { to: "/", label: "Home", short: "Home", icon: House, end: true },
+  { to: "/explore", label: "Explore", short: "Explore", icon: Compass },
+  { to: "/plan", label: "Plan Trip", short: "Plan", icon: Sparkles },
+  { to: "/trips", label: "My Trips", short: "Trips", icon: Luggage },
+  { to: "/live", label: "Live", short: "Live", icon: Navigation, desktopOnly: true },
+  { to: "/safety", label: "Safety", short: "Safety", icon: ShieldAlert },
 ];
 
 function ProfileMenu() {
@@ -88,7 +89,7 @@ export default function Layout() {
           <Logo />
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
             {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} className={({ isActive }) => cn("relative rounded-full px-4 py-2 text-[15px] font-semibold transition-colors", isActive ? "bg-ink-900 text-white" : "text-ink-700 hover:bg-mist-100")}>
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn("relative rounded-full px-3.5 py-2 text-[15px] font-semibold transition-colors", isActive ? "bg-ink-900 text-white" : "text-ink-700 hover:bg-mist-100")}>
                 {n.label}
                 {n.to === "/live" && live && <span className="absolute right-2 top-1.5 size-2 rounded-full bg-apricot-500 ring-2 ring-mist-50" />}
               </NavLink>
@@ -104,16 +105,15 @@ export default function Layout() {
 
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-mist-200 bg-white/92 backdrop-blur-xl md:hidden" aria-label="Main">
         <ul className="mx-auto flex max-w-lg items-stretch justify-around px-2 pt-1.5 pb-1.5">
-          {NAV.map((n) => (
+          {NAV.filter((n) => !n.desktopOnly).map((n) => (
             <li key={n.to} className="flex-1">
-              <NavLink to={n.to} className={({ isActive }) => cn("relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-semibold transition-colors", isActive ? "text-ink-900" : "text-ink-400")}>
+              <NavLink to={n.to} end={n.end} className={({ isActive }) => cn("relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-semibold transition-colors", isActive ? "text-ink-900" : "text-ink-400")}>
                 {({ isActive }) => (
                   <>
                     <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-colors", isActive && (n.to === "/plan" ? "bg-apricot-500" : "bg-lake-100"))}>
                       <n.icon size={21} strokeWidth={isActive ? 2.4 : 1.9} />
                     </span>
-                    {n.label}
-                    {n.to === "/live" && live && <span className="absolute right-4 top-1 size-2 rounded-full bg-apricot-500" />}
+                    {n.short}
                   </>
                 )}
               </NavLink>
@@ -121,6 +121,11 @@ export default function Layout() {
           ))}
         </ul>
       </nav>
+      {live && !immersive && (
+        <Link to="/live" className="pb-safe fixed bottom-20 right-4 z-40 inline-flex h-11 items-center gap-2 rounded-full bg-apricot-500 px-4 text-sm font-semibold text-ink-900 shadow-lift md:hidden">
+          <Navigation size={17} /> Trip in progress
+        </Link>
+      )}
       {!immersive && (
         <footer className="hidden border-t border-mist-200 py-6 text-center text-sm text-ink-400 md:block">
           <MapIcon size={14} className="mr-1.5 inline" /> Maps by OpenStreetMap contributors. Weather by Open-Meteo.

@@ -1,48 +1,30 @@
-import { ArrowRight, CloudSun, Navigation, ShieldAlert, Wallet } from "lucide-react";
+import { ArrowRight, Navigation, ShieldAlert, Wallet } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useDestinations, usePlaces, useTrips } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthProvider";
-import { ContourArt } from "@/components/Art";
+import type { Destination } from "@/api/types";
+import { ContourArt, PlaceImage } from "@/components/Art";
+import { PakistanMap } from "@/components/PakistanMap";
 import { DestinationCard, PlaceCard, PlaceCardSkeleton } from "@/components/Cards";
 import { Skeleton } from "@/components/ui";
 import { dateRange } from "@/lib/format";
 
-function HeroRoute() {
-  // The one animated moment on the page: a route draws itself across terrain, then the stops appear.
-  const stops = [
-    { x: 54, y: 250, t: "09:00", n: "Badshahi Mosque", d: 1.2 },
-    { x: 150, y: 150, t: "10:45", n: "Lahore Fort", d: 1.7 },
-    { x: 262, y: 188, t: "12:30", n: "Fort Road Food Street", d: 2.2 },
-    { x: 330, y: 70, t: "15:00", n: "Jahangir's Tomb", d: 2.7 },
-  ];
-  const path = "M54 250 C 90 190, 110 190, 150 150 S 230 215, 262 188 S 320 120, 330 70";
+function Spotlight({ d }: { d: Destination }) {
   return (
-    <div className="relative isolate aspect-[4/4.2] w-full overflow-hidden rounded-[2rem] bg-ink-900 shadow-float sm:aspect-[4/3] lg:aspect-[4/4.4]">
-      <div className="absolute inset-0 opacity-90"><ContourArt seed="hero-karakoram" category="lakes" lines={13} className="mix-blend-soft-light" /></div>
-      <div className="absolute inset-0 bg-gradient-to-br from-ink-900/85 via-ink-900/70 to-lake-700/60" />
-      <svg viewBox="0 0 400 320" className="absolute inset-0 size-full" aria-hidden>
-        <path d={path} fill="none" stroke="#F0A35E" strokeWidth="4" strokeLinecap="round" className="route-draw" pathLength={1} style={{ ["--len" as string]: 1 }} />
-        {stops.map((s, i) => (
-          <g key={i} className="stop-pop" style={{ animationDelay: `${s.d}s` }}>
-            <circle cx={s.x} cy={s.y} r="9" fill="#12282D" stroke="#F0A35E" strokeWidth="3" />
-            <circle cx={s.x} cy={s.y} r="3" fill="#F0A35E" />
-          </g>
-        ))}
-      </svg>
-      {stops.map((s, i) => (
-        <div key={i} className="absolute" style={{ left: `${(s.x / 400) * 100}%`, top: `${(s.y / 320) * 100}%`, transform: `translate(${s.x > 200 ? "calc(-100% - 14px)" : "14px"}, ${i % 2 ? "-125%" : "-30%"})` }}>
-          <div className="stop-pop rounded-2xl bg-white/95 px-3 py-2 text-ink-900 shadow-lift backdrop-blur" style={{ animationDelay: `${s.d + 0.15}s` }}>
-            <div className="text-[11px] font-semibold text-lake-600">{s.t}</div>
-            <div className="whitespace-nowrap text-[13px] font-semibold leading-tight">{s.n}</div>
-          </div>
+    <div key={d.name} className="fade-in flex items-center gap-4 rounded-3xl border border-white/15 bg-white/10 p-3 pr-4 backdrop-blur-md sm:gap-5 sm:p-4">
+      <PlaceImage src={d.image_url} name={d.name} category="mountains" className="size-20 shrink-0 rounded-2xl sm:size-24" iconSize={30} />
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate font-display text-xl font-semibold sm:text-2xl">{d.name}</h2>
+        <p className="text-sm text-white/70">{d.region}, {d.count} {d.count === 1 ? "place" : "places"}</p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <Link to={`/plan?destination=${encodeURIComponent(d.name)}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-apricot-500 px-4 text-sm font-semibold text-ink-900 transition hover:bg-white">
+            Plan a trip here <ArrowRight size={15} />
+          </Link>
+          <Link to={`/explore?destination=${encodeURIComponent(d.name)}`} className="inline-flex h-9 items-center rounded-full border border-white/30 px-4 text-sm font-semibold transition hover:bg-white/10">
+            See places
+          </Link>
         </div>
-      ))}
-      <div className="stop-pop absolute bottom-4 left-4 right-4 flex items-center justify-between rounded-2xl bg-ink-950/60 px-4 py-3 text-white backdrop-blur-md" style={{ animationDelay: "3s" }}>
-        <div>
-          <div className="text-xs text-lake-300">Next stop</div>
-          <div className="font-display font-semibold">Fort Road Food Street</div>
-        </div>
-        <div className="flex items-center gap-2 text-sm"><CloudSun size={18} className="text-apricot-500" /> 24° Mainly clear</div>
       </div>
     </div>
   );
@@ -56,34 +38,59 @@ export default function Home() {
   const active = trips.data?.find((t) => t.status === "active");
   const next = !active ? trips.data?.find((t) => t.status === "planned") : undefined;
   const resume = active ?? next;
+  const [picked, setPicked] = useState<string>();
+  const current = dest.data?.find((d) => d.name === picked) ?? dest.data?.slice().sort((a, b) => b.count - a.count)[0];
 
   return (
     <>
-      <section className="mx-auto grid max-w-7xl items-center grid-cols-[minmax(0,1fr)] gap-10 px-4 pb-10 pt-8 md:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-14">
-        <div className="min-w-0">
-          {resume && (
-            <Link to={active ? "/live" : `/trips/${resume.id}`} className="mb-6 inline-flex max-w-full items-center gap-3 rounded-full border border-mist-200 bg-white py-1.5 pl-2 pr-4 shadow-soft transition hover:shadow-lift">
-              <span className={`grid size-8 shrink-0 place-items-center rounded-full ${active ? "bg-apricot-500" : "bg-lake-100 text-lake-700"}`}><Navigation size={16} /></span>
-              <span className="truncate text-sm font-semibold">{active ? "Trip in progress: " : "Up next: "}{resume.title}<span className="font-normal text-ink-500"> ({dateRange(resume.start_date, resume.days)})</span></span>
-              <ArrowRight size={16} className="shrink-0 text-ink-500" />
-            </Link>
-          )}
-          <h1 className="font-display text-[2.6rem] font-semibold leading-[1.02] text-balance sm:text-6xl lg:text-[4.25rem]">
-            Pakistan, planned around you and guided as you go.
-          </h1>
-          <p className="mt-5 max-w-lg text-lg text-ink-500 text-pretty">
-            Tell Safar where you are headed, how long you have and what you enjoy. You get a day-by-day plan with a budget, then a live companion that adjusts to delays, weather and where you are.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/plan" className="inline-flex h-14 items-center gap-2 rounded-full bg-apricot-500 px-7 text-base font-semibold text-ink-900 shadow-soft transition hover:bg-apricot-600 hover:text-white">
-              Plan a trip <ArrowRight size={18} />
-            </Link>
-            <Link to="/explore" className="inline-flex h-14 items-center rounded-full border border-mist-300 bg-white px-7 text-base font-semibold transition hover:border-ink-400">
-              Browse places
-            </Link>
+      <section className="mx-auto max-w-7xl px-4 pt-4 md:px-8 md:pt-6">
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-ink-900 text-white shadow-float">
+          <div className="absolute inset-0 -z-10 opacity-70"><ContourArt seed="hero-karakoram" category="lakes" lines={13} className="mix-blend-soft-light" /></div>
+          <div className="absolute inset-0 -z-10 bg-gradient-to-br from-ink-950/85 via-ink-900/70 to-lake-700/50" />
+          <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-6 p-6 md:p-10 lg:grid-cols-[1fr_1.05fr] lg:p-14">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+              {resume && (
+                <Link to={active ? "/live" : `/trips/${resume.id}`} className="mb-6 inline-flex max-w-full items-center gap-3 rounded-full border border-white/20 bg-white/10 py-1.5 pl-2 pr-4 backdrop-blur transition hover:bg-white/15">
+                  <span className={`grid size-8 shrink-0 place-items-center rounded-full ${active ? "bg-apricot-500 text-ink-900" : "bg-lake-100 text-lake-700"}`}><Navigation size={16} /></span>
+                  <span className="truncate text-sm font-semibold">{active ? "Trip in progress: " : "Up next: "}{resume.title}<span className="font-normal text-white/70"> ({dateRange(resume.start_date, resume.days)})</span></span>
+                  <ArrowRight size={16} className="shrink-0 text-white/70" />
+                </Link>
+              )}
+              <h1 className="font-display text-[2.5rem] font-semibold leading-[1.03] text-balance sm:text-6xl">
+                Find your next journey in Pakistan.
+              </h1>
+              <p className="mt-5 max-w-lg text-lg text-white/75 text-pretty">
+                Pick a place on the map, tell Safar what you enjoy, and get a day-by-day plan with a budget. On the road, it follows your trip and keeps help one tap away.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link to="/plan" className="inline-flex h-12 items-center gap-2 rounded-full bg-apricot-500 px-6 text-base font-semibold text-ink-900 shadow-soft transition hover:bg-white sm:h-14 sm:px-7">
+                  Plan my trip <ArrowRight size={18} />
+                </Link>
+                <Link to="/explore" className="inline-flex h-12 items-center rounded-full border border-white/30 px-6 text-base font-semibold transition hover:bg-white/10 sm:h-14 sm:px-7">
+                  Explore places
+                </Link>
+              </div>
+            </div>
+            <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              {dest.isLoading || !dest.data ? (
+                <Skeleton className="mx-auto aspect-[460/430] w-full max-w-[34rem] !bg-white/10" />
+              ) : (
+                <PakistanMap destinations={dest.data} selected={current?.name} onSelect={setPicked} />
+              )}
+            </div>
+            <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">
+              {current && <Spotlight d={current} />}
+              <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [mask-image:linear-gradient(to_right,#000_88%,transparent)]" role="group" aria-label="Destinations">
+                {dest.data?.map((d) => (
+                  <button key={d.name} type="button" onClick={() => setPicked(d.name)} aria-pressed={d.name === current?.name}
+                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${d.name === current?.name ? "border-apricot-500 bg-apricot-500 text-ink-900" : "border-white/25 text-white/85 hover:bg-white/10"}`}>
+                    {d.name}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-        <HeroRoute />
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-8 md:px-8">

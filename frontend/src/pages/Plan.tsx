@@ -8,10 +8,19 @@ import { useAuth } from "@/auth/AuthProvider";
 import { ContourArt } from "@/components/Art";
 import { Button, Chip, ErrorNote, Field, Input, Segmented, Stepper, inputClass } from "@/components/ui";
 import { CATEGORY, categoryOf } from "@/lib/categories";
-import { addDaysIso, isoToday } from "@/lib/format";
+import { addDaysIso, dateRange, isoToday } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-const STEPS = ["Where and when", "Who and budget", "What you enjoy"];
+const STEPS = ["Where and when", "Who and budget", "What you enjoy", "Review"];
+const DRAFT = "safar.plan-draft";
+type Draft = Partial<{ destination: string; start: string; days: number; travelers: number; budgetLevel: BudgetLevel; total: string; interests: Category[]; pace: Pace; notes: string }>;
+function readDraft(): Draft {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT) ?? "{}");
+  } catch {
+    return {};
+  }
+}
 const WAIT_MESSAGES = ["Choosing places that fit your interests", "Ordering stops to keep travel short", "Fitting visits into each day", "Estimating your budget"];
 
 export default function Plan() {
@@ -24,18 +33,27 @@ export default function Plan() {
   const aiOn = useAiStatus(!!user).data?.available === true;
   const limits = meta.data?.limits ?? { max_days: 7, max_travelers: 20, max_interests: 6, max_emergency_contacts: 5 };
 
+  const draft = useMemo(readDraft, []);
   const [step, setStep] = useState(0);
-  const [destination, setDestination] = useState(sp.get("destination") ?? "");
-  const [start, setStart] = useState(addDaysIso(isoToday(), 7));
-  const [days, setDays] = useState(3);
-  const [travelers, setTravelers] = useState(2);
-  const [budgetLevel, setBudgetLevel] = useState<BudgetLevel>(user?.preferences.budget_level ?? "mid");
-  const [total, setTotal] = useState("");
-  const [interests, setInterests] = useState<Category[]>(user?.preferences.interests ?? []);
-  const [pace, setPace] = useState<Pace>(user?.preferences.pace ?? "balanced");
-  const [notes, setNotes] = useState("");
+  const [destination, setDestination] = useState(sp.get("destination") ?? draft.destination ?? "");
+  const [start, setStart] = useState(draft.start && draft.start >= isoToday() ? draft.start : addDaysIso(isoToday(), 7));
+  const [days, setDays] = useState(draft.days ?? 3);
+  const [travelers, setTravelers] = useState(draft.travelers ?? 2);
+  const [budgetLevel, setBudgetLevel] = useState<BudgetLevel>(draft.budgetLevel ?? user?.preferences.budget_level ?? "mid");
+  const [total, setTotal] = useState(draft.total ?? "");
+  const [interests, setInterests] = useState<Category[]>(draft.interests ?? user?.preferences.interests ?? []);
+  const [pace, setPace] = useState<Pace>(draft.pace ?? user?.preferences.pace ?? "balanced");
+  const [notes, setNotes] = useState(draft.notes ?? "");
   const [msg, setMsg] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(DRAFT, JSON.stringify({ destination, start, days, travelers, budgetLevel, total, interests, pace, notes }));
+    } catch {
+      /* storage unavailable: the entries just are not kept across a reload */
+    }
+  }, [destination, start, days, travelers, budgetLevel, total, interests, pace, notes]);
 
   useEffect(() => {
     if (!plan.isPending) return;
@@ -45,12 +63,12 @@ export default function Plan() {
 
   const totalNum = total ? Number(total.replace(/[^\d]/g, "")) : undefined;
   const stepError = useMemo(() => {
-    if (step === 0) {
+    if (step === 0 || step === 3) {
       if (!destination) return "Choose a destination.";
       if (!start || start < addDaysIso(isoToday(), -1)) return "Pick a start date that is not in the past.";
     }
-    if (step === 1 && totalNum !== undefined && totalNum < 1000) return "Enter a budget of at least Rs 1,000, or leave it empty.";
-    if (step === 2 && interests.length === 0) return "Pick at least one interest.";
+    if ((step === 1 || step === 3) && totalNum !== undefined && totalNum < 1000) return "Enter a budget of at least Rs 1,000, or leave it empty.";
+    if ((step === 2 || step === 3) && interests.length === 0) return "Pick at least one interest.";
     return null;
   }, [step, destination, start, totalNum, interests]);
 
@@ -66,6 +84,11 @@ export default function Plan() {
         destination, start_date: start, days, travelers, budget_level: budgetLevel, interests, pace,
         notes: notes.trim() || null, budget_total_pkr: totalNum ?? null,
       });
+      try {
+        sessionStorage.removeItem(DRAFT);
+      } catch {
+        /* nothing to clear */
+      }
       nav(`/trips/${trip.id}`, { state: { notice: trip.notice ?? null, fresh: true } });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not create the plan. Please try again.");
@@ -154,6 +177,31 @@ export default function Plan() {
             <Field label="Describe your trip (optional)" hint={aiOn ? "Safar's AI reads this and shapes your plan around it. For example: travelling with young children, or no long hikes." : "For example: travelling with young children, or no long hikes. This is used when AI planning is switched on, and the standard planner ignores it."}>
               {(id) => <textarea id={id} value={notes} maxLength={200} onChange={(e) => setNotes(e.target.value)} rows={2} className={cn(inputClass, "h-auto py-3")} />}
             </Field>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <p className="text-ink-500">Check your choices. Use Edit to change anything, nothing you entered is lost.</p>
+            <dl className="divide-y divide-mist-200 rounded-2xl border border-mist-200">
+              {[
+                { label: "Destination", value: destination, go: 0 },
+                { label: "Dates", value: `${dateRange(start, days)} (${days} ${days === 1 ? "day" : "days"})`, go: 0 },
+                { label: "Travelers", value: String(travelers), go: 1 },
+                { label: "Comfort", value: { budget: "Lean", mid: "Comfortable", premium: "Treat yourself" }[budgetLevel], go: 1 },
+                { label: "Budget", value: totalNum ? `Rs ${totalNum.toLocaleString("en-PK")}` : "No limit set", go: 1 },
+                { label: "Interests", value: interests.map((c) => categoryOf(c).label).join(", ") || "None chosen", go: 2 },
+                { label: "Pace", value: { relaxed: "Relaxed", balanced: "Balanced", packed: "Packed" }[pace], go: 2 },
+                ...(notes.trim() ? [{ label: "Notes", value: notes.trim(), go: 2 }] : []),
+              ].map((r) => (
+                <div key={r.label} className="flex items-start gap-4 px-4 py-3">
+                  <dt className="w-24 shrink-0 text-sm font-semibold text-ink-500">{r.label}</dt>
+                  <dd className="min-w-0 flex-1 break-words font-medium">{r.value}</dd>
+                  <button type="button" onClick={() => { setError(null); setStep(r.go); }} className="text-sm font-semibold text-lake-700 hover:underline">Edit</button>
+                </div>
+              ))}
+            </dl>
+            <p className="text-sm text-ink-500">Costs in the plan are estimates, not live prices.</p>
           </div>
         )}
 
