@@ -4,7 +4,7 @@
 
 Everything is wiped when you stop it (accounts, trips, shares). Places are loaded from
 data/places_geocoded.json, so run `python -m scripts.seed_places --geocode` first.
-Weather, place search and nearby help use the real internet; OpenAI is used only if OPENAI_API_KEY is set.
+Weather, place search and nearby help use the real internet; AI is used only if OPENROUTER_API_KEY or OPENAI_API_KEY is set.
 Meant for local testing only. Use MongoDB Atlas for anything real.
 """
 
@@ -42,7 +42,7 @@ def main() -> None:
     if not items:
         print("No places yet. Run: python -m scripts.seed_places --geocode")
     print(f"Admin login: {settings.admin_email} / {settings.admin_password}")
-    print("AI:", "on" if settings.openai_api_key else "off (no OPENAI_API_KEY, built-in planner is used)")
+    print("AI:", "on" if settings.ai_key else "off (no AI key, built-in planner is used)")
     uvicorn.run(create_app(settings, db=db), host=args.host, port=args.port, log_level="warning")
 
 

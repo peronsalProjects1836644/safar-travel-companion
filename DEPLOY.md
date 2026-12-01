@@ -43,7 +43,8 @@ Add New, Project, pick the repository.
   - `TRUST_PROXY`: `true`
   - `CORS_ORIGINS`: `http://localhost:5173` for now, set the website address in step 6
   - `NOMINATIM_CONTACT_EMAIL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
-  - `OPENAI_API_KEY`: leave empty until the AI step
+  - `OPENROUTER_API_KEY`: optional, enables AI with free models (`OPENROUTER_MODEL` defaults to `openrouter/free`)
+  - `OPENAI_API_KEY`: optional, leave empty unless you use OpenAI
 
 When it is live, open `https://YOUR-API.vercel.app/health`. It should answer `ok`.
 

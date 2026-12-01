@@ -1,4 +1,4 @@
-"""Thin wrapper around the OpenAI client.
+"""Thin wrapper around the OpenAI-compatible client (OpenAI or OpenRouter).
 
 Only two jobs: produce a structured trip draft (validated by the caller) and stream chat
 answers. All other logic (budget, distances, times) is done in code.
@@ -92,10 +92,16 @@ class AIService:
     def available(self) -> bool:
         return self.client is not None
 
+    def _extra(self) -> dict:
+        models = self.settings.ai_fallback_models
+        if not models:
+            return {}
+        return {"extra_body": {"models": [self.settings.ai_model, *models]}}
+
     async def plan(self, payload: dict, validate: Callable[[dict], dict], user_tag: str) -> dict:
         """Ask for a plan, validate it, and retry once with the reason if it was invalid."""
         if not self.available:
-            raise AIUnavailable("OpenAI is not configured")
+            raise AIUnavailable("No AI key is configured")
         messages = [
             {"role": "system", "content": SYSTEM_PLAN},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False, separators=(",", ":"))},
@@ -104,11 +110,12 @@ class AIService:
         for attempt in (1, 2):
             try:
                 resp = await self.client.chat.completions.create(
-                    model=self.settings.openai_model,
+                    model=self.settings.ai_model,
                     messages=messages,
                     response_format={"type": "json_schema", "json_schema": PLAN_SCHEMA},
                     max_completion_tokens=self.settings.ai_plan_max_tokens,
                     user=user_tag,
+                    **self._extra(),
                 )
                 message = resp.choices[0].message
                 if getattr(message, "refusal", None):
@@ -128,21 +135,22 @@ class AIService:
             except AIInvalid:
                 raise
             except Exception as exc:
-                log.warning("OpenAI request failed (%s): %s", type(exc).__name__, exc)
+                log.warning("AI request failed (%s): %s", type(exc).__name__, exc)
                 raise AIUnavailable(type(exc).__name__) from exc
         raise AIInvalid(last_problem)
 
     async def chat_stream(self, context: str, messages: list[dict], user_tag: str) -> AsyncIterator[str]:
         if not self.available:
-            raise AIUnavailable("OpenAI is not configured")
+            raise AIUnavailable("No AI key is configured")
         full = [{"role": "system", "content": f"{SYSTEM_CHAT}\n\nCONTEXT:\n{context}"}, *messages]
         try:
             stream = await self.client.chat.completions.create(
-                model=self.settings.openai_model,
+                model=self.settings.ai_model,
                 messages=full,
                 stream=True,
                 max_completion_tokens=self.settings.ai_chat_max_tokens,
                 user=user_tag,
+                **self._extra(),
             )
             async for chunk in stream:
                 if not chunk.choices:
@@ -151,5 +159,5 @@ class AIService:
                 if text:
                     yield text
         except Exception as exc:
-            log.warning("OpenAI stream failed (%s): %s", type(exc).__name__, exc)
+            log.warning("AI stream failed (%s): %s", type(exc).__name__, exc)
             raise AIUnavailable(type(exc).__name__) from exc

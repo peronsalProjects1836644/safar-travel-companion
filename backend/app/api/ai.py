@@ -24,7 +24,7 @@ async def ai_status(
     ai = request.app.state.ai
     return {
         "available": ai.available,
-        "model": settings.openai_model if ai.available else None,
+        "model": settings.ai_model if ai.available else None,
         "remaining_today": await usage.remaining_today(db, settings, str(user["_id"])),
     }
 

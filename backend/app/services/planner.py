@@ -271,7 +271,7 @@ async def create_trip(db, settings: Settings, ai: AIService, user: dict, req: Pl
 
     draft, source, notice = None, "rules", None
     if ai.available:
-        key = plan_cache_key(req, season, settings.openai_model)
+        key = plan_cache_key(req, season, settings.ai_model)
         hit = await cache_get(db, key)
         if hit and hit.fresh:
             try:
