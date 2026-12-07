@@ -59,6 +59,13 @@ Add New, Project, pick the same repository.
 On the `safar-api` project, set `CORS_ORIGINS` to the website address (for example `https://safar.vercel.app`) and redeploy.
 Open the website address, register, plan a trip.
 
+## Look and feel settings
+- **Theme.** The site follows the phone's light or dark setting. The theme button in the header lets a visitor choose Match my phone, Light or Dark, and the choice is remembered on that device. The map is darkened in the browser in the dark theme.
+- **3D hero.** The Home hero is a 3D map that loads after the page is ready. The flat map shows instead when reduced motion or Save-Data is on, on a 2G connection, with fewer than 4 CPU cores, under 4 GB of memory, without WebGL, or when the scene runs slowly. It stays flat for the rest of that visit.
+- **Turn the 3D hero off with one setting.** Set `VITE_HERO_3D` to `off` on the website project and redeploy. Everyone then gets the flat map and the 3D code is never downloaded. Add `?hero=flat` to any Home address to test the flat map.
+- **Home data.** The Home page ships with a copy of the destinations and featured places so it draws at once. To refresh that copy after the places change, run `node scripts/refresh-snapshot.mjs https://YOUR-API.vercel.app` in `frontend` and commit `src/data/snapshot.json`.
+- **Preview deployments.** A branch preview has its own address. The API only accepts the addresses in `CORS_ORIGINS`, so add the preview address there to see live data on a preview.
+
 ## Notes
 - The API runs as a Vercel Function. A Hobby function may run for at most 300 seconds, and WebSocket connections close at that limit, so the live companion reconnects or falls back to plain HTTP.
 - Rate limits and other in-memory state are per function instance.
