@@ -28,10 +28,10 @@ class Settings(BaseSettings):
     admin_email: str = ""
     admin_password: str = ""
 
-    # OpenAI (the only paid service)
+    # OpenAI. A small, cheap model: gpt-6-luna is OpenAI's most efficient model ($0.10 in, $0.50 out per 1M tokens).
     openai_api_key: str = ""
     openai_model: str = "gpt-6-luna"
-    openai_timeout_seconds: float = 45.0
+    openai_timeout_seconds: float = 65.0
     openrouter_api_key: str = ""
     openrouter_model: str = "openrouter/free"
     openrouter_fallback_models: str = ""
@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     ai_daily_limit_per_user: int = 10
     ai_daily_limit_global: int = 45
     ai_rate_limit_pause_minutes: int = 15
+    # Which provider answers which feature, in order. A provider with no API key is skipped.
+    ai_planner_providers: str = "openrouter,openai"
+    ai_chat_providers: str = "openai,openrouter"
+    # Time limits per provider attempt, so the next provider still gets a turn inside the function limit.
+    ai_planner_first_timeout_seconds: float = 40.0
+    ai_planner_next_timeout_seconds: float = 60.0
+    ai_chat_first_token_timeout_seconds: float = 30.0
     plan_cache_days: int = 7
 
     # Free external services
@@ -73,18 +80,33 @@ class Settings(BaseSettings):
     share_max_hours: int = 24
 
     @property
-    def ai_key(self) -> str:
-        return self.openrouter_api_key or self.openai_api_key
+    def openrouter_models(self) -> list[str]:
+        """The primary model plus fallbacks, trimmed, de-duplicated and capped at 3 (OpenRouter rejects more)."""
+        models: list[str] = []
+        for m in [self.openrouter_model, *self.openrouter_fallback_models.split(",")]:
+            m = m.strip()
+            if m and m not in models:
+                models.append(m)
+        return models[:3]
 
     @property
-    def ai_model(self) -> str:
-        return self.openrouter_model if self.openrouter_api_key else self.openai_model
+    def openrouter_models_trimmed(self) -> int:
+        """How many distinct models were dropped because of the cap of 3."""
+        seen: list[str] = []
+        for m in [self.openrouter_model, *self.openrouter_fallback_models.split(",")]:
+            m = m.strip()
+            if m and m not in seen:
+                seen.append(m)
+        return max(0, len(seen) - 3)
 
-    @property
-    def ai_fallback_models(self) -> list[str]:
-        if not self.openrouter_api_key:
-            return []
-        return [m.strip() for m in self.openrouter_fallback_models.split(",") if m.strip()]
+    def providers_for(self, feature: str) -> list[str]:
+        """Provider names for "planner" or "chat" in the configured order, known names only, no repeats."""
+        raw = self.ai_planner_providers if feature == "planner" else self.ai_chat_providers
+        out: list[str] = []
+        for name in (x.strip().lower() for x in raw.split(",")):
+            if name in ("openai", "openrouter") and name not in out:
+                out.append(name)
+        return out
 
     @property
     def cors_list(self) -> list[str]:

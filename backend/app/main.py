@@ -50,18 +50,23 @@ def create_app(settings: Settings | None = None, *, db=None, openai_client=None,
             timeout=httpx.Timeout(15.0),
             limits=httpx.Limits(max_connections=20, max_keepalive_connections=5),
         )
-        client = openai_client
-        if client is None and settings.ai_key:
+        clients = {}
+        if openai_client is not None:
+            clients["openai"] = openai_client
+        else:
             from openai import AsyncOpenAI  # imported lazily to keep start-up light
 
-            options = {"base_url": settings.openrouter_base_url} if settings.openrouter_api_key else {}
-            client = AsyncOpenAI(
-                api_key=settings.ai_key, timeout=settings.openai_timeout_seconds, max_retries=1, **options
-            )
-        app.state.ai = AIService(client, settings)
+            if settings.openai_api_key:
+                clients["openai"] = AsyncOpenAI(api_key=settings.openai_api_key, timeout=settings.openai_timeout_seconds, max_retries=0)
+            if settings.openrouter_api_key:
+                clients["openrouter"] = AsyncOpenAI(
+                    api_key=settings.openrouter_api_key, base_url=settings.openrouter_base_url,
+                    timeout=settings.openai_timeout_seconds, max_retries=0,
+                )
+        app.state.ai = AIService(clients, settings)
         app.state.geocoder = Geocoder(app.state.http, settings)
         app.state.limiter = RateLimiter()
-        if not settings.ai_key and openai_client is None:
+        if not clients:
             log.warning("No AI key is set: trips use the standard planner and chat is off.")
         yield
         if own_http:

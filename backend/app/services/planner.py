@@ -270,8 +270,8 @@ async def create_trip(db, settings: Settings, ai: AIService, user: dict, req: Pl
         return validate_draft(raw, by_id, plan_days, max_stops)
 
     draft, source, notice = None, "rules", None
-    if ai.available:
-        key = plan_cache_key(req, season, settings.ai_model)
+    if ai.can("planner"):
+        key = plan_cache_key(req, season, ai.signature("planner"))
         hit = await cache_get(db, key)
         if hit and hit.fresh:
             try:
@@ -280,7 +280,7 @@ async def create_trip(db, settings: Settings, ai: AIService, user: dict, req: Pl
                 draft = None
         if draft is None:
             try:
-                await usage.consume(db, settings, str(user["_id"]))
+                await usage.check(db, settings, str(user["_id"]))
                 payload = {
                     "request": {
                         "destination": destination, "days": plan_days, "interests": req.interests,
@@ -300,6 +300,7 @@ async def create_trip(db, settings: Settings, ai: AIService, user: dict, req: Pl
                 }
                 tag = hashlib.sha256(str(user["_id"]).encode()).hexdigest()[:16]
                 draft = await ai.plan(payload, validator, tag)
+                await usage.record(db, str(user["_id"]))
                 source = "ai"
                 await cache_set(db, key, draft, fresh_seconds=settings.plan_cache_days * 86400)
             except AppError as exc:
