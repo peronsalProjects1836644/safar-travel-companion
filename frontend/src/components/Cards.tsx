@@ -11,7 +11,7 @@ export function PlaceCard({ place, onAdd, compact }: { place: Place; onAdd?: () 
   const { t } = useTranslation();
   const cat = categoryOf(place.category);
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-mist-200/70 bg-white shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift">
+    <article className="fade-in group relative flex h-full flex-col overflow-hidden rounded-card border border-mist-200/70 bg-white shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0 active:scale-[0.985]">
       <Link to={`/places/${place.id}`} className="block flex-1 focus-visible:outline-offset-[-3px]">
         <div className="overflow-hidden">
           <PlaceImage src={place.image_url} name={place.name} category={place.category} className={compact ? "aspect-[16/9]" : "aspect-[4/3]"} />
@@ -55,7 +55,7 @@ export function PlaceCardSkeleton() {
 export function DestinationCard({ d, className = "" }: { d: Destination; className?: string }) {
   const { t } = useTranslation();
   return (
-    <Link to={`/explore?destination=${encodeURIComponent(d.name)}`} className={`group relative block overflow-hidden rounded-card shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift ${className}`}>
+    <Link to={`/explore?destination=${encodeURIComponent(d.name)}`} className={`fade-in group relative block overflow-hidden rounded-card shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0 active:scale-[0.985] ${className}`}>
       <PlaceImage src={d.image_url} name={d.name} category="mountains" className="absolute inset-0 size-full transition-transform duration-700 group-hover:scale-105" iconSize={40} />
       <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-ink-950/15 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-4 text-white">

@@ -12,8 +12,8 @@
   --color-ink-900: #12282d;
   --color-ink-700: #2f4a4f;
   --color-ink-500: #587176;
-  --color-ink-400: #7a9296;
-  --color-ink-300: #a3b5b7;
+  --color-ink-400: #5b7478;
+  --color-ink-300: #62797d;
 
   --color-mist-25: #fafcfb;
   --color-mist-50: #f3f8f7;
@@ -49,6 +49,62 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+:root {
+  --surface: #ffffff;
+  --solid: #12282d;
+  --solid-hover: #2f4a4f;
+  --on-accent: #12282d;
+}
+
+/* Dark theme: the same tokens with dark values, so every utility class flips without edits. */
+:root[data-theme="dark"] {
+  --surface: #14282a;
+  --solid: #1a7673;
+  --solid-hover: #15625f;
+
+  --color-ink-900: #e9f2f0;
+  --color-ink-700: #c5d7d5;
+  --color-ink-500: #9fb6b4;
+  --color-ink-400: #8aa3a1;
+  --color-ink-300: #7f9998;
+
+  --color-mist-25: #132527;
+  --color-mist-50: #0e1c1e;
+  --color-mist-100: #172b2d;
+  --color-mist-200: #26454a;
+  --color-mist-300: #35595e;
+
+  --color-lake-700: #8fd3cf;
+  --color-lake-100: #17383a;
+  --color-lake-50: #12302f;
+
+  --color-apricot-800: #f4c391;
+  --color-apricot-200: #5a3d1e;
+  --color-apricot-100: #3d2a16;
+  --color-apricot-50: #2f2216;
+
+  --color-sos-700: #ffb8b1;
+  --color-sos-100: #3f1d1b;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.30), 0 6px 18px -6px rgb(0 0 0 / 0.40);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.32), 0 18px 36px -14px rgb(0 0 0 / 0.55);
+  --shadow-float: 0 10px 40px -8px rgb(0 0 0 / 0.65);
+  color-scheme: dark;
+}
+
+/* Things Tailwind colours with fixed values or with a colour that is used both as text and as a fill */
+:root[data-theme="dark"] .bg-white { background-color: var(--surface); }
+:root[data-theme="dark"] [class*="bg-white/7"],
+:root[data-theme="dark"] [class*="bg-white/8"],
+:root[data-theme="dark"] [class*="bg-white/9"] { background-color: color-mix(in srgb, var(--surface) 84%, transparent); }
+:root[data-theme="dark"] .bg-ink-900 { background-color: var(--solid); }
+:root[data-theme="dark"] .border-ink-900 { border-color: var(--solid); }
+:root[data-theme="dark"] .hover\:bg-ink-700:hover { background-color: var(--solid-hover); }
+:root[data-theme="dark"] .bg-apricot-500.text-ink-900, :root[data-theme="dark"] .hover\:bg-apricot-600.text-ink-900 { color: var(--on-accent); }
+:root[data-theme="dark"] .text-sos-600 { color: #ff9b92; }
+:root[data-theme="dark"] .text-sos-600:hover { color: #ffb8b1; }
+:root[data-theme="dark"] .bg-sos-600 { background-color: #c7443b; }
+
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
@@ -58,6 +114,7 @@ body {
   margin: 0;
   background: var(--color-mist-50);
   color: var(--color-ink-900);
+  transition: background-color 0.25s ease, color 0.25s ease;
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.5;
@@ -82,16 +139,18 @@ button:disabled { cursor: not-allowed; }
 /* Leaflet: softer basemap and our own marker styling */
 .leaflet-container { font-family: var(--font-sans); background: var(--color-mist-100); border-radius: inherit; }
 .leaflet-tile-pane { filter: saturate(0.72) contrast(0.96) brightness(1.02); }
-.leaflet-control-attribution { font-size: 10px; background: rgb(255 255 255 / 0.75) !important; border-radius: 8px 0 0 0; }
+.leaflet-control-attribution { font-size: 10px; background: color-mix(in srgb, var(--surface) 78%, transparent) !important; color: var(--color-ink-700) !important; border-radius: 8px 0 0 0; }
+.leaflet-control-attribution a { color: var(--color-lake-700) !important; }
+.leaflet-bar a { background-color: var(--surface) !important; }
 .leaflet-control-zoom { border: none !important; box-shadow: var(--shadow-soft) !important; border-radius: 14px !important; overflow: hidden; }
 .leaflet-control-zoom a { color: var(--color-ink-900) !important; border-color: var(--color-mist-200) !important; }
 .pin { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px 999px 999px 4px; transform: rotate(-45deg);
-  background: var(--color-ink-900); color: #fff; font: 600 13px var(--font-sans); box-shadow: var(--shadow-lift); border: 2px solid #fff; }
+  background: var(--solid); color: #fff; font: 600 13px var(--font-sans); box-shadow: var(--shadow-lift); border: 2px solid var(--surface); }
 .pin > span { transform: rotate(45deg); }
 .pin.done { background: var(--color-lake-600); }
-.pin.next { background: var(--color-apricot-500); color: var(--color-ink-900); }
-.pin.alt { background: #fff; color: var(--color-ink-900); border-color: var(--color-apricot-500); }
-.me-dot { width: 18px; height: 18px; border-radius: 999px; background: var(--color-lake-500); border: 3px solid #fff;
+.pin.next { background: var(--color-apricot-500); color: #12282d; }
+.pin.alt { background: var(--surface); color: var(--color-ink-900); border-color: var(--color-apricot-500); }
+.me-dot { width: 18px; height: 18px; border-radius: 999px; background: var(--color-lake-500); border: 3px solid var(--surface);
   box-shadow: 0 0 0 0 rgb(31 138 136 / 0.5); animation: pulse 2.2s infinite; }
 @keyframes pulse { 70% { box-shadow: 0 0 0 16px rgb(31 138 136 / 0); } 100% { box-shadow: 0 0 0 0 rgb(31 138 136 / 0); } }
 
@@ -103,7 +162,7 @@ button:disabled { cursor: not-allowed; }
 
 @keyframes shimmer { to { background-position: -200% 0; } }
 .skeleton {
-  background: linear-gradient(100deg, var(--color-mist-100) 30%, var(--color-mist-25) 50%, var(--color-mist-100) 70%);
+  background: linear-gradient(100deg, var(--color-mist-100) 30%, var(--color-lake-50) 50%, var(--color-mist-100) 70%);
   background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 12px;
 }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -132,3 +191,36 @@ html[lang="ur"] body { line-height: 1.85; letter-spacing: 0; }
 html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3 { line-height: 1.5; letter-spacing: 0; font-weight: 700; }
 html[lang="ur"] * { letter-spacing: 0 !important; }
 html[lang="ur"] .leaflet-container { direction: ltr; }
+
+/* Dark map: the standard OpenStreetMap tiles are darkened in the browser. The attribution sits outside the tile pane and stays readable. */
+:root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(0.55) brightness(0.82) contrast(0.92); }
+:root[data-theme="dark"] .leaflet-container { background: #0f1f21; }
+
+/* Photos: a soft gradient so text and icons on top stay readable, and calmer artwork in the dark theme */
+.photo-wrap::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgb(8 20 22 / 0.28), transparent 45%); opacity: 0; transition: opacity 0.3s ease; }
+:root[data-theme="dark"] .photo-wrap::after { opacity: 1; }
+:root[data-theme="dark"] .photo-wrap > svg { filter: brightness(0.55) saturate(0.85); }
+:root[data-theme="dark"] .photo-wrap > img { filter: brightness(0.92); }
+
+/* Wizard steps slide in from the side the user is heading to. Right-to-left layouts mirror the direction. */
+@keyframes step-in { from { opacity: 0; transform: translateX(var(--sx, 28px)); } to { opacity: 1; transform: none; } }
+.step-fwd { --sx: 28px; animation: step-in 0.35s var(--ease-out-soft) both; }
+.step-back { --sx: -28px; animation: step-in 0.35s var(--ease-out-soft) both; }
+html[dir="rtl"] .step-fwd { --sx: -28px; }
+html[dir="rtl"] .step-back { --sx: 28px; }
+
+/* Place photos on the plan-building screen fade in one after another */
+@keyframes reveal { from { opacity: 0; transform: scale(0.92) translateY(6px); } to { opacity: 1; transform: none; } }
+.reveal { opacity: 0; animation: reveal 0.7s var(--ease-out-soft) both; }
+
+/* Route changes: a short cross-fade with a small lift. A card photo grows into the place page. */
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+::view-transition-old(root) { animation: vt-out 0.18s ease both; }
+::view-transition-new(root) { animation: vt-in 0.3s var(--ease-out-soft) both; }
+::view-transition-group(place-photo) { animation-duration: 0.4s; animation-timing-function: var(--ease-out-soft); }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .reveal { opacity: 1; animation: none; }
+  .step-fwd, .step-back { animation: none; }
+}

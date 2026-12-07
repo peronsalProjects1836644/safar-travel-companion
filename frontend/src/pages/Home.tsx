@@ -6,10 +6,12 @@ import { useDestinations, usePlaces, useTrips } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthProvider";
 import type { Destination } from "@/api/types";
 import { ContourArt, PlaceImage } from "@/components/Art";
-import { PakistanMap } from "@/components/PakistanMap";
+import HeroMap from "@/components/HeroMap";
 import { DestinationCard, PlaceCard, PlaceCardSkeleton } from "@/components/Cards";
 import { Skeleton } from "@/components/ui";
 import { dateRange } from "@/lib/format";
+import type { PlaceList } from "@/api/types";
+import snapshot from "@/data/snapshot.json";
 
 function Spotlight({ d }: { d: Destination }) {
   const { t } = useTranslation();
@@ -35,8 +37,9 @@ function Spotlight({ d }: { d: Destination }) {
 export default function Home() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const dest = useDestinations();
-  const places = usePlaces({ limit: 6 });
+  // A bundled copy shows at once on a first visit. A copy saved last time shows next. Both refresh in the background.
+  const dest = useDestinations(snapshot.destinations as Destination[]);
+  const places = usePlaces({ limit: 6 }, snapshot.places as PlaceList);
   const trips = useTrips(!!user);
   const active = trips.data?.find((t) => t.status === "active");
   const next = !active ? trips.data?.find((t) => t.status === "planned") : undefined;
@@ -49,7 +52,7 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-4 md:px-8 md:pt-6">
         <div className="relative isolate overflow-hidden rounded-[2rem] bg-ink-900 text-white shadow-float">
           <div className="absolute inset-0 -z-10 opacity-70"><ContourArt seed="hero-karakoram" category="lakes" lines={13} className="mix-blend-soft-light" /></div>
-          <div className="absolute inset-0 -z-10 bg-gradient-to-br from-ink-950/85 via-ink-900/70 to-lake-700/50" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-br from-ink-950/85 via-ink-950/70 to-lake-600/50" />
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-6 p-6 md:p-10 lg:grid-cols-[1fr_1.05fr] lg:p-14">
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
               {resume && (
@@ -78,7 +81,7 @@ export default function Home() {
               {dest.isLoading || !dest.data ? (
                 <Skeleton className="mx-auto aspect-[460/430] w-full max-w-[34rem] !bg-white/10" />
               ) : (
-                <PakistanMap destinations={dest.data} selected={current?.name} onSelect={setPicked} />
+                <HeroMap destinations={dest.data} selected={current?.name} onSelect={setPicked} />
               )}
             </div>
             <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">

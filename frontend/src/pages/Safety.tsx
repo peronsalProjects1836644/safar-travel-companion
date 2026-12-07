@@ -42,9 +42,9 @@ export default function Safety() {
       <section aria-label={t("Emergency numbers")} className="mb-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {numbers.map((n, i) => (
           <a key={n.number} href={`tel:${n.number}`} className={cn("group flex flex-col justify-between rounded-card p-4 transition active:scale-[0.98]", i === 1 ? "bg-sos-600 text-white shadow-lift" : "bg-white shadow-soft hover:shadow-lift")}>
-            <Phone size={18} className={i === 1 ? "text-white/80" : "text-sos-600"} />
+            <Phone size={18} className={i === 1 ? "text-white" : "text-sos-600"} />
             <div className="mt-6 font-display text-4xl font-semibold tabular-nums">{n.number}</div>
-            <div className={cn("text-sm font-medium", i === 1 ? "text-white/85" : "text-ink-500")}>{t(n.label)}</div>
+            <div className={cn("text-sm font-medium", i === 1 ? "text-white" : "text-ink-500")}>{t(n.label)}</div>
           </a>
         ))}
       </section>

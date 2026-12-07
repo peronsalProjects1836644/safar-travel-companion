@@ -1,12 +1,12 @@
 import { ArrowLeft, ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "@/api/client";
-import { useAiStatus, useDestinations, useMeta, usePlanTrip } from "@/api/hooks";
+import { useAiStatus, useDestinations, useMeta, usePlaces, usePlanTrip } from "@/api/hooks";
 import type { BudgetLevel, Category, Pace } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
-import { ContourArt } from "@/components/Art";
+import { ContourArt, PlaceImage } from "@/components/Art";
 import { Button, Chip, ErrorNote, Field, Input, Segmented, Stepper, inputClass } from "@/components/ui";
 import { CATEGORY, categoryOf } from "@/lib/categories";
 import { addDaysIso, dateRange, isoToday } from "@/lib/format";
@@ -24,6 +24,33 @@ function readDraft(): Draft {
 }
 const WAIT_MESSAGES = ["Choosing places that fit your interests", "Ordering stops to keep travel short", "Fitting visits into each day", "Estimating your budget"];
 
+/** Shown while a plan is built: the stage messages stay, and photos of the place fade in one by one. */
+function BuildingScreen({ destination, message }: { destination: string; message: string }) {
+  const { t } = useTranslation();
+  const photos = usePlaces({ destination, limit: 8 });
+  const shown = (photos.data?.items ?? []).filter((p) => p.image_url).slice(0, 6);
+  return (
+    <div className="fixed inset-0 z-[95] grid place-items-center overflow-y-auto bg-ink-900 px-6 py-10 text-center text-white" role="status">
+      <div className="absolute inset-0 opacity-50"><ContourArt seed="loading" category="lakes" lines={14} className="mix-blend-soft-light" /></div>
+      <div className="relative w-full max-w-md">
+        <Loader2 size={40} className="mx-auto mb-5 animate-spin text-apricot-500" />
+        <h2 className="font-display text-3xl font-semibold">{t("Building your {{place}} plan", { place: destination })}</h2>
+        <p className="mt-3 min-h-6 text-lake-300" aria-live="polite">{message}...</p>
+        {shown.length > 0 && (
+          <div className="mx-auto mt-7 grid grid-cols-3 gap-2" aria-hidden>
+            {shown.map((p, i) => (
+              <div key={p.id} className="reveal overflow-hidden rounded-2xl shadow-float" style={{ animationDelay: `${0.6 + i * 1.1}s` }}>
+                <PlaceImage src={p.image_url} name={p.name} category={p.category} className="aspect-[4/3]" iconSize={20} />
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="mt-7 text-sm text-white/60">{t("This can take up to half a minute.")}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function Plan() {
   const { t } = useTranslation();
   const nav = useNavigate();
@@ -38,6 +65,9 @@ export default function Plan() {
 
   const draft = useMemo(readDraft, []);
   const [step, setStep] = useState(0);
+  const prevStep = useRef(0);
+  const dir = step >= prevStep.current ? "fwd" : "back";
+  useEffect(() => { prevStep.current = step; }, [step]);
   const [destination, setDestination] = useState(sp.get("destination") ?? draft.destination ?? "");
   const [start, setStart] = useState(draft.start && draft.start >= isoToday() ? draft.start : addDaysIso(isoToday(), 7));
   const [days, setDays] = useState(draft.days ?? 3);
@@ -105,11 +135,11 @@ export default function Plan() {
         <ol className="mt-5 flex items-center gap-2" aria-label={t("Progress")}>
           {STEPS.map((s, i) => (
             <li key={s} className="flex flex-1 items-center gap-2" aria-current={i === step ? "step" : undefined}>
-              <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold", i < step ? "bg-lake-600 text-white" : i === step ? "bg-ink-900 text-white" : "bg-mist-200 text-ink-500")}>
+              <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors duration-300", i < step ? "bg-lake-600 text-white" : i === step ? "bg-ink-900 text-white" : "bg-mist-200 text-ink-500")}>
                 {i < step ? <Check size={14} /> : i + 1}
               </span>
               <span className={cn("hidden text-sm font-semibold sm:block", i === step ? "text-ink-900" : "text-ink-400")}>{t(s)}</span>
-              {i < STEPS.length - 1 && <span className={cn("h-0.5 flex-1 rounded", i < step ? "bg-lake-600" : "bg-mist-200")} />}
+              {i < STEPS.length - 1 && <span className="h-0.5 flex-1 overflow-hidden rounded bg-mist-200"><span className="block h-full origin-left bg-lake-600 transition-transform duration-500 ease-out rtl:origin-right" style={{ transform: `scaleX(${i < step ? 1 : 0})` }} /></span>}
             </li>
           ))}
         </ol>
@@ -117,6 +147,7 @@ export default function Plan() {
       </div>
 
       <div className="rounded-[1.75rem] border border-mist-200/70 bg-white p-5 shadow-soft md:p-8">
+        <div key={step} className={dir === "fwd" ? "step-fwd" : "step-back"}>
         {step === 0 && (
           <div className="space-y-7">
             <fieldset>
@@ -208,6 +239,8 @@ export default function Plan() {
           </div>
         )}
 
+        </div>
+
         {error && <div className="mt-6"><ErrorNote message={error} /></div>}
 
         <div className="mt-8 flex items-center justify-between gap-3">
@@ -220,17 +253,7 @@ export default function Plan() {
         </div>
       </div>
 
-      {plan.isPending && (
-        <div className="fixed inset-0 z-[95] grid place-items-center bg-ink-900 px-6 text-center text-white">
-          <div className="absolute inset-0 opacity-50"><ContourArt seed="loading" category="lakes" lines={14} className="mix-blend-soft-light" /></div>
-          <div className="relative">
-            <Loader2 size={44} className="mx-auto mb-6 animate-spin text-apricot-500" />
-            <h2 className="font-display text-3xl font-semibold">{t("Building your {{place}} plan", { place: destination })}</h2>
-            <p className="mt-3 min-h-6 text-lake-300" aria-live="polite">{t(WAIT_MESSAGES[msg])}...</p>
-            <p className="mt-8 text-sm text-white/60">{t("This can take up to half a minute.")}</p>
-          </div>
-        </div>
-      )}
+      {plan.isPending && <BuildingScreen destination={destination} message={t(WAIT_MESSAGES[msg])} />}
     </div>
   );
 }

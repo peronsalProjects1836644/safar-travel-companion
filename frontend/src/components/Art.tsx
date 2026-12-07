@@ -25,7 +25,7 @@ export function ContourArt({ seed, category = "heritage", className, lines = 9 }
 }
 
 /** A photo that fades in over the generated terrain. If it fails to load, the terrain simply stays. */
-export function PlaceImage({ src, name, category, className, iconSize = 28 }: { src?: string | null; name: string; category: string; className?: string; iconSize?: number }) {
+export function PlaceImage({ src, name, category, className, iconSize = 28, vtName }: { src?: string | null; name: string; category: string; className?: string; iconSize?: number; vtName?: string }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -35,7 +35,7 @@ export function PlaceImage({ src, name, category, className, iconSize = 28 }: { 
   const Icon = categoryOf(category).icon;
   const showPhoto = !!src && !failed;
   return (
-    <div className={cn("relative overflow-hidden bg-mist-100", className)}>
+    <div className={cn("photo-wrap relative overflow-hidden bg-mist-100", className)} style={vtName ? { viewTransitionName: vtName } : undefined}>
       <ContourArt seed={name} category={category} />
       {!showPhoto && (
         <div className="absolute inset-0 grid place-items-center text-ink-900/35">

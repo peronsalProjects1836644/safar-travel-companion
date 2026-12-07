@@ -24,7 +24,7 @@ export default function Trips() {
       )}
       <div className="space-y-4">
         {list.map((t) => (
-          <Link key={t.id} to={`/trips/${t.id}`} className="group flex overflow-hidden rounded-card border border-mist-200/70 bg-white shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift">
+          <Link key={t.id} to={`/trips/${t.id}`} className="fade-in group flex overflow-hidden rounded-card border border-mist-200/70 bg-white shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0 active:scale-[0.99]">
             <div className="hidden w-44 shrink-0 sm:block"><ContourArt seed={t.destination} category="mountains" /></div>
             <div className="min-w-0 flex-1 p-5">
               <div className="mb-2 flex flex-wrap items-center gap-2">{tags[t.status as keyof typeof tags]}{t.source === "ai" && <Tag tone="mist">{tr("Planned with AI")}</Tag>}</div>

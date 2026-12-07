@@ -85,6 +85,22 @@ Test accounts only. Never use a real password.
 | AI status | Lists providers and models for planner and chat, never keys | Automated test |
 | Real planning and chat on the live site | A valid plan that differs from the standard planner, and a plain answer | Not done yet. Run `python -m scripts.check_openrouter` with your key, then try a trip |
 
+## Look and feel
+
+| Check | Expected | Checked so far |
+|---|---|---|
+| Theme follows the phone | Light or dark, as the phone is set, with no flash on load | Local browser |
+| Theme menu in the header | Match my phone, Light or Dark. The choice is remembered and works when storage is blocked | Local browser |
+| Dark theme | Charcoal-teal background, orange accent, readable text on every page, dark map | Screenshots in `docs/ui-screenshots/`, contrast audit |
+| Text contrast | WCAG AA in both themes, English and Urdu | Automated audit, 0 failures |
+| Page changes | A short fade. A place card photo grows into the place page | Local browser |
+| Plan wizard | Steps slide in and the progress line fills. Right-to-left slides the other way | Local browser |
+| Plan building screen | Stage messages stay and photos of the place fade in one by one | Local browser |
+| Reduced motion | No page transitions and almost no animation | Local browser |
+| 3D hero on Home | A slim 3D Pakistan with glowing cities and soft arcs. Choosing a city updates the card | Local browser, both themes, Urdu |
+| 3D hero fallback | The flat map shows when reduced motion or Save-Data is on, on 2G, with fewer than 4 CPU cores, under 4 GB memory, without WebGL, with `?hero=flat`, or if frames are slow | Local browser, each case |
+| Home loads fast | Map and cards show at once from saved data, then refresh | Local browser, slow 4G with 4x CPU slowdown |
+
 ## Release
 
 | Check | Expected | Checked so far |

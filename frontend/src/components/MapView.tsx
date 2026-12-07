@@ -2,6 +2,7 @@ import i18n from "@/i18n";
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
+import { useTheme } from "@/lib/theme";
 
 export type MapMarker = {
   id: string; lat: number; lng: number; label?: string; kind?: "default" | "done" | "next" | "alt";
@@ -37,6 +38,7 @@ const pinIcon = (m: MapMarker) =>
   });
 
 export default function MapView({ markers = [], line, road, me, frame, fit = true, padLeft = 0, padBottom = 0, scroll = false, className, center, zoom }: Props) {
+  const { resolved } = useTheme();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -77,7 +79,8 @@ export default function MapView({ markers = [], line, road, me, frame, fit = tru
     if (!m || !g) return;
     g.clearLayers();
     if (line && line.length > 1) {
-      L.polyline(line, road ? { color: "#1F8A88", weight: 5, opacity: 0.9 } : { color: "#12282d", weight: 4, opacity: 0.85, dashArray: "1 9", lineCap: "round" }).addTo(g);
+      const dark = resolved === "dark";
+      L.polyline(line, road ? { color: dark ? "#3ec7c0" : "#1F8A88", weight: 5, opacity: 0.9 } : { color: dark ? "#e9f2f0" : "#12282d", weight: 4, opacity: 0.85, dashArray: "1 9", lineCap: "round" }).addTo(g);
     }
     for (const mk of markers) {
       const marker = L.marker([mk.lat, mk.lng], { icon: pinIcon(mk), title: mk.title, keyboard: !!mk.onClick }).addTo(g);
@@ -89,7 +92,7 @@ export default function MapView({ markers = [], line, road, me, frame, fit = tru
       m.invalidateSize();
       fitTo(m, markers.map((x) => [x.lat, x.lng] as [number, number]), 15, false);
     }
-  }, [markers, line, road, fit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [markers, line, road, fit, resolved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const m = map.current;

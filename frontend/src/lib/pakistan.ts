@@ -33,3 +33,21 @@ export function outlinePath(): string {
   for (let i = 0; i < n; i++) d += ` Q${pts[i].join(" ")} ${mid(pts[i], pts[(i + 1) % n]).join(" ")}`;
   return d + "Z";
 }
+
+/** The same softened outline as a list of points, for the 3D hero. */
+export function outlinePolygon(): [number, number][] {
+  const pts = OUTLINE.map(([lng, lat]) => project(lng, lat));
+  const n = pts.length;
+  const mid = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const out: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = mid(pts[(i + n - 1) % n], pts[i]);
+    const c = pts[i];
+    const p1 = mid(pts[i], pts[(i + 1) % n]);
+    for (let s = 0; s < 4; s++) {
+      const t = s / 4;
+      out.push([(1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0], (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1]]);
+    }
+  }
+  return out;
+}

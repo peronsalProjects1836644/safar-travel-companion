@@ -18,7 +18,7 @@ import { cn } from "@/lib/cn";
 import { googleDirections } from "@/lib/geo";
 import { cap, dateRange, duration, endTime, pkr, priceLabel, shortDate, weekday } from "@/lib/format";
 
-const BAR = ["#1f8a88", "#f0a35e", "#12282d", "#8fd3cf", "#d9822f", "#587176"];
+const BAR = ["#1f8a88", "#f0a35e", "var(--color-ink-900)", "#8fd3cf", "#d9822f", "var(--color-ink-500)"];
 const BUDGET_LABEL: Record<string, string> = { budget: "Lean", mid: "Comfortable", premium: "Treat yourself" };
 const humanize = (k: string) => cap(k.replace(/_/g, " "));
 
