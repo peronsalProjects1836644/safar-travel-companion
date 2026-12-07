@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
+import { readCache, writeCache } from "@/lib/cache";
 import type {
   Destination, EmergencyContact, GeocodeHit, Meta, NearbyHelp, Place, PlaceList, PlanRequest, Preferences, ShareView,
   Group, GroupSummary, InvitePreview, RiskReport, RouteIn, RouteOut, Sos, Stats, Trip, TripSummary, User, Weather,
@@ -15,16 +16,32 @@ const qs = (o: Record<string, string | number | undefined | null>) => {
 
 // ---- reference data (changes rarely, so it is cached for a long time)
 export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: () => api<Meta>("/meta", { auth: false }), staleTime: DAY });
-export const useDestinations = () =>
-  useQuery({ queryKey: ["destinations"], queryFn: () => api<Destination[]>("/destinations", { auth: false }), staleTime: 30 * 60_000 });
+/** `seed` is a bundled copy used for the very first visit. A saved copy from the last visit wins over it, and both refresh in the background. */
+export const useDestinations = (seed?: Destination[]) =>
+  useQuery({
+    queryKey: ["destinations"],
+    queryFn: async () => {
+      const v = await api<Destination[]>("/destinations", { auth: false });
+      writeCache("destinations", v);
+      return v;
+    },
+    staleTime: 30 * 60_000,
+    initialData: () => readCache<Destination[]>("destinations")?.v ?? seed,
+    initialDataUpdatedAt: () => readCache<Destination[]>("destinations")?.t ?? 0,
+  });
 
 export type PlaceFilters = { destination?: string; category?: string; q?: string; limit?: number; offset?: number };
-export const usePlaces = (f: PlaceFilters) =>
+export const usePlaces = (f: PlaceFilters, seed?: PlaceList) =>
   useQuery({
     queryKey: ["places", f],
-    queryFn: () => api<PlaceList>(`/places${qs(f)}`, { auth: false }),
+    queryFn: async () => {
+      const v = await api<PlaceList>(`/places${qs(f)}`, { auth: false });
+      if (seed) writeCache("places-home", v);
+      return v;
+    },
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
+    ...(seed ? { initialData: () => readCache<PlaceList>("places-home")?.v ?? seed, initialDataUpdatedAt: () => readCache<PlaceList>("places-home")?.t ?? 0 } : {}),
   });
 export const usePlace = (id?: string) =>
   useQuery({ queryKey: ["place", id], queryFn: () => api<Place>(`/places/${id}`, { auth: false }), enabled: !!id, staleTime: 10 * 60_000 });
