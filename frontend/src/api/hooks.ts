@@ -119,7 +119,7 @@ export const useNearbyHelp = (lat?: number, lng?: number, kind = "hospital") =>
 export const useAiStatus = (enabled = true) =>
   useQuery({
     queryKey: ["ai-status"],
-    queryFn: () => api<{ available: boolean; model: string | null; remaining_today: number }>("/ai/status"),
+    queryFn: () => api<{ available: boolean; planner_available?: boolean; chat_available?: boolean; model: string | null; remaining_today: number }>("/ai/status"),
     enabled,
     staleTime: 30_000,
   });

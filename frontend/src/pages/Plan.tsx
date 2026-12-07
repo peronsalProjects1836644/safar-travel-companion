@@ -32,7 +32,8 @@ export default function Plan() {
   const meta = useMeta();
   const dest = useDestinations();
   const plan = usePlanTrip();
-  const aiOn = useAiStatus(!!user).data?.available === true;
+  const aiStatus = useAiStatus(!!user).data;
+  const aiOn = (aiStatus?.planner_available ?? aiStatus?.available) === true;
   const limits = meta.data?.limits ?? { max_days: 7, max_travelers: 20, max_interests: 6, max_emergency_contacts: 5 };
 
   const draft = useMemo(readDraft, []);

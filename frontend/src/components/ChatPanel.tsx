@@ -67,7 +67,7 @@ export default function ChatPanel({ tripId, suggestions }: { tripId?: string; su
     }
   };
 
-  if (status.data && !status.data.available)
+  if (status.data && !(status.data.chat_available ?? status.data.available))
     return (
       <div className="rounded-2xl bg-mist-100 p-5 text-ink-700">
         <Bot className="mb-2 text-ink-400" />
