@@ -43,8 +43,8 @@ Add New, Project, pick the repository.
   - `TRUST_PROXY`: `true`
   - `CORS_ORIGINS`: `http://localhost:5173` for now, set the website address in step 6
   - `NOMINATIM_CONTACT_EMAIL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
-  - `OPENROUTER_API_KEY`: optional, enables AI with free models (`OPENROUTER_MODEL` defaults to `openrouter/free`)
-  - `OPENAI_API_KEY`: optional, leave empty unless you use OpenAI
+  - `OPENROUTER_API_KEY`: optional, free models. `OPENROUTER_MODEL` defaults to `openrouter/free`. `OPENROUTER_FALLBACK_MODELS` is a comma list, and the model plus fallbacks may not exceed 3
+  - `OPENAI_API_KEY`: optional. `OPENAI_MODEL` defaults to `gpt-6-luna`. Planning tries OpenRouter then OpenAI, and chat tries OpenAI then OpenRouter (`AI_PLANNER_PROVIDERS`, `AI_CHAT_PROVIDERS`)
 
 When it is live, open `https://YOUR-API.vercel.app/health`. It should answer `ok`.
 

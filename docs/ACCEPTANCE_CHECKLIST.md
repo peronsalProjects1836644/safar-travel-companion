@@ -74,11 +74,16 @@ Test accounts only. Never use a real password.
 
 | Check | Expected | Checked so far |
 |---|---|---|
-| AI key missing or wrong | Trips use the standard planner, chat says the assistant is unavailable | Local browser, wrong key on purpose |
-| Daily limit reached (10 per person, 45 in total) | Trips use the standard planner, chat shows a clear message | Automated tests |
-| OpenRouter says its limit is reached | AI calls pause for 15 minutes and chat says the free model is at its limit | Automated test |
-| AI planning and chat with the free model | A valid plan that differs from the standard planner, and a plain answer | Not done yet. Run `python -m scripts.check_openrouter` with the key set, then try a trip |
-| Model name in use | The model set on the server | Not confirmed, the value is hidden in Vercel |
+| Planner order | OpenRouter, then OpenAI, then the standard planner | Automated tests |
+| Chat order | OpenAI, then OpenRouter, then an "assistant unavailable" message | Automated tests |
+| A provider has no key | It is skipped | Automated tests |
+| A provider is slow, fails or returns bad output | The next provider answers | Automated tests |
+| Both providers fail | Trips use the standard planner, chat shows a clear message | Local browser, wrong keys on purpose |
+| More than 3 OpenRouter models set | Only the first 3 are sent and a warning is logged | Automated test |
+| Daily limit (10 per person, 45 in total) | Reached limit shows a clear message. A failed call does not count | Automated tests |
+| OpenRouter says its limit is reached | That provider pauses for 15 minutes | Automated test |
+| AI status | Lists providers and models for planner and chat, never keys | Automated test |
+| Real planning and chat on the live site | A valid plan that differs from the standard planner, and a plain answer | Not done yet. Run `python -m scripts.check_openrouter` with your key, then try a trip |
 
 ## Release
 
