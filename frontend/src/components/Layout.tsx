@@ -8,6 +8,8 @@ import { useTrips } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthProvider";
 import { cn } from "@/lib/cn";
 import LanguageMenu from "./LanguageMenu";
+import ThemeMenu from "./ThemeMenu";
+import { useViewTransitionLinks } from "@/lib/viewTransition";
 
 export function Logo({ light }: { light?: boolean }) {
   const { t } = useTranslation();
@@ -92,6 +94,7 @@ export default function Layout() {
   // The trip pages and Home already show the trip, and the button would cover their content on a phone.
   const showLiveButton = live && !immersive && pathname !== "/" && !pathname.startsWith("/trips/") && !pathname.startsWith("/groups/");
   const online = useOnline();
+  useViewTransitionLinks();
   // Screens that need the server are replaced by the offline screen while there is no connection.
   if (!online && /^\/(trips|live|plan|groups)(\/|$)/.test(pathname)) return <Navigate to="/offline" replace />;
 
@@ -108,7 +111,7 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="flex items-center gap-1.5"><LanguageMenu /><ProfileMenu /></div>
+          <div className="flex items-center gap-1.5"><ThemeMenu /><LanguageMenu /><ProfileMenu /></div>
         </div>
       </header>
 

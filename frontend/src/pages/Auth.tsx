@@ -76,7 +76,7 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
       </div>
       <div className="relative hidden overflow-hidden bg-ink-900 lg:block">
         <div className="absolute inset-0 opacity-70"><ContourArt seed="auth-panel" category="lakes" lines={16} className="mix-blend-soft-light" /></div>
-        <div className="absolute inset-0 bg-gradient-to-br from-ink-900/60 to-lake-700/50" />
+        <div className="absolute inset-0 bg-gradient-to-br from-ink-950/60 to-lake-600/50" />
         <div className="relative flex h-full flex-col justify-end p-14 text-white">
           <p className="max-w-md font-display text-4xl font-semibold leading-tight text-balance">{t("From Lahore's walled city to the Karakoram, with a plan that moves when you do.")}</p>
         </div>

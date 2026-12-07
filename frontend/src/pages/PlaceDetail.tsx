@@ -37,7 +37,7 @@ export default function PlaceDetail() {
       ) : (
         <>
           <div className="relative overflow-hidden rounded-[2rem] shadow-lift">
-            <PlaceImage src={p.image_url} name={p.name} category={p.category} className="aspect-[4/3] sm:aspect-[16/8]" iconSize={56} />
+            <PlaceImage src={p.image_url} name={p.name} category={p.category} className="aspect-[4/3] sm:aspect-[16/8]" iconSize={56} vtName="place-photo" />
             <div className="absolute inset-0 bg-gradient-to-t from-ink-950/75 via-transparent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5 text-white md:p-8">
               <Tag tone="mist" className="mb-3 bg-white/90">{cat && <cat.icon size={13} />} {cat?.label}</Tag>
